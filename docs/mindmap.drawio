@@ -1,0 +1,249 @@
+<mxfile host="dsh-drawai" agent="dsh-drawai" type="device">
+  <diagram id="dsh-drawai-page-1" name="Page-1">
+    <mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n1" value="屿 · dsh-isle
+本地记忆插件 · 纯文本 · 不联网" style="fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="700" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" value="记忆链（在用四层）
+长期事实停用" style="fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="360" y="92" width="150" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="① 原文库 events/
+每条消息原样落盘" vertex="1" parent="1">
+          <mxGeometry x="640" y="0" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="② 会话摘要 summaries/
+压缩检查点 + 摘要" vertex="1" parent="1">
+          <mxGeometry x="640" y="46" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="③ 长期事实（停用）
+→ 并入书" vertex="1" parent="1" style="fillColor=#f5f5f5;strokeColor=#666666;">
+          <mxGeometry x="640" y="92" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="④ 索引 search
+中文 bigram + 别名" vertex="1" parent="1">
+          <mxGeometry x="640" y="138" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="⑤ 自我审查 review
+重复 / 归档 / 衰减" vertex="1" parent="1">
+          <mxGeometry x="640" y="184" width="380" height="40" as="geometry" />
+        </mxCell>
+        
+        
+        
+        
+        <mxCell id="n12" value="写入与安全" style="fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="360" y="482" width="150" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" value="准入 lease（幂等）" vertex="1" parent="1">
+          <mxGeometry x="640" y="390" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" value="写租约
+第二个实例只读" vertex="1" parent="1">
+          <mxGeometry x="640" y="436" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" value="可见性
+敏感永不进提示词" vertex="1" parent="1">
+          <mxGeometry x="640" y="482" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" value="脱敏
+sk- / token / 邮箱 / 手机" vertex="1" parent="1">
+          <mxGeometry x="640" y="528" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" value="容量驱逐" vertex="1" parent="1">
+          <mxGeometry x="640" y="574" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" value="注入" style="fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="360" y="699" width="150" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" value="记忆链块 1800 字（order 110）" vertex="1" parent="1">
+          <mxGeometry x="640" y="630" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" value="生活记录 5900 字" vertex="1" parent="1">
+          <mxGeometry x="640" y="676" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" value="经验层 2500 字" vertex="1" parent="1">
+          <mxGeometry x="640" y="722" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" value="压力 ≥60%：提示先落盘" vertex="1" parent="1">
+          <mxGeometry x="640" y="768" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" value="生活记录（一本书）
+长期事实的活在这" style="fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="360" y="886" width="150" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" value="封面 cover：我是谁 / 我 self
+目录 index：认识的人" vertex="1" parent="1">
+          <mxGeometry x="640" y="840" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" value="人物 people：我对他的印象
+决定 / 拒绝账：我拒绝过什么" vertex="1" parent="1">
+          <mxGeometry x="640" y="886" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" value="进行中 open / 运行提示 / 大事记 / 近日
+（5900 字预算，只带该带的）" vertex="1" parent="1">
+          <mxGeometry x="640" y="932" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" value="经验层" style="fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1046" width="150" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="n28" value="core 核心经验 + INDEX 目录（常驻）" vertex="1" parent="1">
+          <mxGeometry x="640" y="1000" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n29" value="分类按需翻：做事 / 说话 / 做视频
+工具 / 记忆 / 错误" vertex="1" parent="1">
+          <mxGeometry x="640" y="1046" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n30" value="每条带编号 E### 和来源
+会过时、当参考不当铁律" vertex="1" parent="1">
+          <mxGeometry x="640" y="1092" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n31" value="闲置压缩" style="fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1206" width="150" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="n32" value="空闲 ≥30 分钟 · 压力 ≥0.60 · ≥8 轮" vertex="1" parent="1">
+          <mxGeometry x="640" y="1160" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n33" value="高压兜底 ≥0.80：不等空闲直接压" vertex="1" parent="1">
+          <mxGeometry x="640" y="1206" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n34" value="整理 → 后台压缩 compactNow" vertex="1" parent="1">
+          <mxGeometry x="640" y="1252" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n35" value="数据与命令" style="fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1343" width="150" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="n36" value="dataDir: events/ summaries/ reviews/ citations/
+facts 停用" vertex="1" parent="1">
+          <mxGeometry x="640" y="1320" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n37" value="/memory status · search
+（cards/archive 随事实停用）" vertex="1" parent="1">
+          <mxGeometry x="640" y="1366" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n38" value="配置" style="fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1453" width="150" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="n39" value="dataDir · life.person · search.aliases" vertex="1" parent="1">
+          <mxGeometry x="640" y="1430" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n40" value="injection · decay · capacity · idle" vertex="1" parent="1">
+          <mxGeometry x="640" y="1476" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n2" target="n3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n2" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n2" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n2" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n2" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        
+        
+        
+        
+        <mxCell id="e11" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n12" target="n13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n12" target="n14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n12" target="n15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n12" target="n16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n12" target="n17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e18" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n18" target="n19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e19" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n18" target="n20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e20" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n18" target="n21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e21" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n18" target="n22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e22" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e23" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n23" target="n24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e24" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n23" target="n25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n23" target="n26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e26" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e27" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n27" target="n28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e28" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n27" target="n29">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e29" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n27" target="n30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e30" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n31">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e31" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n31" target="n32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e32" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n31" target="n33">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e33" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n31" target="n34">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e34" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e35" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n35" target="n36">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e36" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n35" target="n37">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e37" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e38" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n38" target="n39">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e39" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n38" target="n40">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

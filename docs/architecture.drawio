@@ -1,0 +1,102 @@
+<mxfile host="dsh-drawai" agent="dsh-drawai" type="device"><diagram id="p1" name="Page-1"><mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1300" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+  <mxCell id="n1" value="会话消息
+user / assistant" style="fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+    <mxGeometry x="0" y="0" width="200" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n2" value="DSH 压缩
+compaction/summary" style="fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+    <mxGeometry x="0" y="100" width="210" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n3" value="① 外文库
+events/YYYY-MM.jsonl" style="fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+    <mxGeometry x="390" y="100" width="230" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n4" value="② 会话摘要
+summaries/&lt;sid&gt;.jsonl" style="fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+    <mxGeometry x="730" y="250" width="250" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n5" value="③ 长期事实（停用）
+→ 并入书；facts/.jsonl" style="fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+    <mxGeometry x="730" y="150" width="300" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n6" value="④ 索引
+bigram + search.aliases" style="fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+    <mxGeometry x="1120" y="200" width="230" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n7" value="⑤ 自我审查
+reviews/YYYY-MM.jsonl" style="fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+    <mxGeometry x="390" y="200" width="250" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n8" value="生活记录 life/（10 层）
+封面·自己·目录·人物·决定
+拒绝账·进行中·提示·大事记·近日" style="fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+    <mxGeometry x="0" y="200" width="300" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n9" value="经验层 experience/
+core + INDEX（分类按需 grep）" style="fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+    <mxGeometry x="0" y="300" width="300" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n10" value="注入块（order 110）
+记忆链块 · 生活记录 · 经验" style="fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+    <mxGeometry x="1440" y="200" width="300" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n11" value="模型上下文
+系统提示词" style="fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+    <mxGeometry x="1830" y="200" width="170" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n12" value="闲置 tick
+30 分钟空闲 + 压力 ≥ 0.6" style="fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+    <mxGeometry x="0" y="400" width="250" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="n13" value="ctx.compaction
+.compactNow()" style="fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+    <mxGeometry x="390" y="300" width="220" height="60" as="geometry" />
+  </mxCell>
+  <mxCell id="e1" value="归档" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n3">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e2" value="自动抽取（停用）" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n1" target="n5">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e3" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n2" target="n4">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e4" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n3" target="n6">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e5" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n5" target="n6">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e6" value="长期事实（停用）" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n5" target="n10">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e7" value="摘要" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n4" target="n10">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e8" value="相关原文" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n6" target="n10">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e9" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n8" target="n10">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e10" value="核心+目录" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n9" target="n10">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e11" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n10" target="n11">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e12" value="触发" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n12" target="n13">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e13" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n13" target="n4">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e14" value="审查/衰减" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n12" target="n7">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="e15" value="归档" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n7" target="n5">
+    <mxGeometry relative="1" as="geometry" />
+  </mxCell>
+  <mxCell id="n14" value="注：作者实例里长期事实层已停用（autoExtract:false · decay:false · review.onIdle:false），内容并入生活记录；代码仍保留本层" style="fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="0" y="520" width="760" height="60" as="geometry" />
+  </mxCell>
+</root></mxGraphModel></diagram></mxfile>

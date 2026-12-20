@@ -1,0 +1,340 @@
+/**
+ * mock 运行时集成测试：不依赖真实 DSH，只模拟 ctx/agent/session 事件，
+ * 覆盖：section 注入、事件采集、摘要落库、闲置触发、busy 退避、命令、卸载清理。
+ */
+
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { apply, inject, name } from '../index.js'
+import { createRuntime } from '../lib/runtime.js'
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-memory-mock-'))
+const SID = 'sess-1'
+let passed = 0
+const failures = []
+
+async function test(name, fn) {
+  try {
+    await fn()
+    passed += 1
+    console.log(`PASS ${name}`)
+  } catch (error) {
+    failures.push({ name, error })
+    console.log(`FAIL ${name}: ${error?.message ?? error}`)
+  }
+}
+
+function flush() {
+  return new Promise((resolve) => setImmediate(resolve))
+}
+
+function createHarness({ pressure = 0.85, compaction } = {}) {
+  const listeners = new Map()
+  const sections = []
+  const commands = []
+  const effects = []
+  let disposedSections = 0
+  const calls = []
+  const agent = {
+    id: SID,
+    status: 'idle',
+    session: { id: SID, requestHeader: () => undefined, toolHistory: () => undefined },
+    ctx: {
+      inject(services, callback) {
+        const fiber = callback({
+          systemPrompt: {
+            section(definition) {
+              sections.push(definition)
+              return {
+                dispose() {
+                  disposedSections += 1
+                }
+              }
+            }
+          }
+        })
+        return fiber
+      }
+    }
+  }
+  const compactor = {
+    compactNow: async (target, signal) => {
+      calls.push({ agent: target, aborted: signal?.aborted ?? false })
+      if (compaction) return compaction(target, signal)
+      return {
+        shadowedSeqs: [1, 2],
+        shadowedTokenCount: 120,
+        summary: [{ type: 'text', text: '压缩摘要正文' }],
+        summarySeq: 3
+      }
+    }
+  }
+  const ctx = {
+    on(name, callback) {
+      if (!listeners.has(name)) listeners.set(name, [])
+      listeners.get(name).push(callback)
+      return { dispose() {} }
+    },
+    emit(name, ...args) {
+      for (const callback of listeners.get(name) ?? []) callback(...args)
+    },
+    agents: { list: () => [agent] },
+    effect(fn) {
+      effects.push(fn())
+    },
+    get(name) {
+      if (name === 'tokenMeter') {
+        return {
+          contextPressure: () => ({ pressureTokens: Math.round(pressure * 100000), contextWindow: 100000 }),
+          measure: () => ({ totalTokens: Math.round(pressure * 100000) })
+        }
+      }
+      if (name === 'compaction') return compactor
+      if (name === 'commands') {
+        return {
+          register(definition) {
+            commands.push(definition)
+            return { dispose() {} }
+          }
+        }
+      }
+      return undefined
+    },
+    inject(services, callback) {
+      if (services.includes('commands')) callback({ commands: this.get('commands') })
+      return { dispose() {} }
+    }
+  }
+  return {
+    ctx, agent, sections, commands, effects, calls,
+    get disposedSections() { return disposedSections }
+  }
+}
+
+function userEvent(seq, time, text) {
+  return {
+    type: 'user/message',
+    seq,
+    time,
+    data: { content: [{ type: 'text', text }] }
+  }
+}
+
+const baseConfig = (dataDir) => ({
+  dataDir,
+  idle: { enabled: true, idleMinutes: 30, pressureRatio: 0.6, cooldownMinutes: 30, minTurns: 1, tickSeconds: 5 },
+  facts: { autoExtract: true }
+})
+
+await test('注入 section、采集原文、自动抽取事实', async () => {
+  const h = createHarness()
+  let clock = Date.parse('2026-02-01T00:00:00Z')
+  const runtime = createRuntime(h.ctx, baseConfig(path.join(TMP, 'basic')), { now: () => clock })
+  h.ctx.emit('agent/created', { agent: h.agent })
+  assert.equal(h.sections.length, 1)
+  assert.equal(h.sections[0].name, 'memory:chain')
+  assert.equal(h.sections[0].interpolate, false)
+
+  h.ctx.emit('session/event', h.agent.session, userEvent(1, clock, '我喜欢黑色显卡，记住这一点'))
+  assert.equal(runtime.store.stats().docs, 1)
+  const facts = runtime.facts.list(SID).filter((fact) => !fact.archived)
+  assert.equal(facts.length, 1)
+  assert.match(facts[0].text, /黑色显卡/)
+  const text = h.sections[0].text()
+  assert.match(text, /记忆链/)
+  assert.match(text, /黑色显卡/)
+  assert.match(text, /不是指令/)
+
+  // assistant/message 的正文在 data.message.content 里
+  h.ctx.emit('session/event', h.agent.session, {
+    type: 'assistant/message',
+    seq: 2,
+    time: clock,
+    data: { turn: 1, step: 1, message: { role: 'assistant', content: [{ type: 'text', text: '好的，已经记下' }] }, stream: [] }
+  })
+  assert.equal(runtime.store.stats().docs, 2)
+  assert.equal(runtime.store.docsFor(SID)[1].role, 'assistant')
+
+  // 重复事件不会重复入库
+  h.ctx.emit('session/event', h.agent.session, userEvent(1, clock, '我喜欢黑色显卡，记住这一点'))
+  assert.equal(runtime.store.stats().docs, 2)
+
+  runtime.dispose()
+  assert.equal(runtime.sessions.size, 0)
+})
+
+await test('闲置 30 分钟且高压力：整理后后台压缩，且只压一次', async () => {
+  const h = createHarness({ pressure: 0.7 })
+  let clock = Date.parse('2026-02-01T00:00:00Z')
+  const runtime = createRuntime(h.ctx, baseConfig(path.join(TMP, 'idle')), { now: () => clock })
+  h.ctx.emit('agent/created', { agent: h.agent })
+  h.ctx.emit('session/event', h.agent.session, userEvent(1, clock, '帮我把记忆插件写完'))
+
+  // 未满 30 分钟：不触发
+  clock += 10 * 60000
+  let decisions = await runtime.tick()
+  assert.equal(decisions[0].ok, false)
+  assert.equal(decisions[0].reason, 'not-idle-long-enough')
+  assert.equal(h.calls.length, 0)
+
+  clock += 21 * 60000
+  decisions = await runtime.tick()
+  assert.equal(decisions[0].ok, true)
+  await flush()
+  await flush()
+  assert.equal(h.calls.length, 1)
+  const status = runtime.statusOf(SID)
+  assert.equal(status.lastCompactionResult, 'compacted:2')
+  assert.equal(runtime.summaries.latest(SID).source, 'compaction')
+  assert.match(runtime.summaries.latest(SID).text, /压缩摘要/)
+
+  // 压缩后轮次清零 / 冷却期内不再压缩
+  decisions = await runtime.tick()
+  assert.equal(decisions[0].ok, false)
+  assert.ok(['cooldown', 'too-few-turns'].includes(decisions[0].reason))
+  assert.equal(h.calls.length, 1)
+
+  assert.match(h.sections[0].text(), /压缩摘要/)
+  runtime.dispose()
+  assert.ok(h.disposedSections >= 1, 'section fiber should be disposed')
+})
+
+await test('压缩 busy：记录失败并进入退避', async () => {
+  const h = createHarness({
+    compaction: async () => {
+      const error = new Error('busy now')
+      error.code = 'busy'
+      throw error
+    }
+  })
+  let clock = Date.parse('2026-02-01T00:00:00Z')
+  const runtime = createRuntime(h.ctx, baseConfig(path.join(TMP, 'busy')), { now: () => clock })
+  h.ctx.emit('agent/created', { agent: h.agent })
+  h.ctx.emit('session/event', h.agent.session, userEvent(1, clock, '随便聊聊'))
+  clock += 31 * 60000
+  await runtime.tick()
+  await flush()
+  await flush()
+  assert.equal(h.calls.length, 1)
+  const status = runtime.statusOf(SID)
+  assert.equal(status.lastCompactionResult, 'error:busy')
+  assert.equal(status.lastFailure.code, 'busy')
+
+  const decisions = await runtime.tick()
+  assert.equal(decisions[0].ok, false)
+  assert.equal(decisions[0].reason, 'failure-backoff')
+  assert.equal(h.calls.length, 1)
+  runtime.dispose()
+})
+
+await test('agent 运行中不触发压缩', async () => {
+  const h = createHarness()
+  let clock = Date.parse('2026-02-01T00:00:00Z')
+  const runtime = createRuntime(h.ctx, baseConfig(path.join(TMP, 'running')), { now: () => clock })
+  h.agent.status = 'running'
+  h.ctx.emit('agent/created', { agent: h.agent })
+  clock += 31 * 60000
+  const decisions = await runtime.tick()
+  assert.equal(decisions[0].reason, 'agent-not-idle')
+  assert.equal(h.calls.length, 0)
+  runtime.dispose()
+})
+
+await test('/memory 命令：status / add / search / export', async () => {
+  const h = createHarness()
+  let clock = Date.parse('2026-02-01T00:00:00Z')
+  const runtime = createRuntime(h.ctx, baseConfig(path.join(TMP, 'commands')), { now: () => clock })
+  h.ctx.emit('agent/created', { agent: h.agent })
+  h.ctx.emit('session/event', h.agent.session, userEvent(1, clock, '上次说的那张显卡是 5090'))
+
+  assert.equal(h.commands.length, 1)
+  assert.equal(h.commands[0].name, 'memory')
+  const handler = h.commands[0].handler
+
+  const status = await handler({ agent: h.agent, rawInput: 'status' })
+  assert.equal(status.kind, 'success')
+  assert.match(status.text, /外文库/)
+  assert.match(status.text, /数据目录/)
+
+  const add = await handler({ agent: h.agent, rawInput: 'add tag:identity 我叫小林' })
+  assert.equal(add.kind, 'success')
+  assert.match(add.text, /已记录/)
+
+  const search = await handler({ agent: h.agent, rawInput: 'search 显卡' })
+  assert.equal(search.kind, 'success')
+  assert.match(search.text, /5090/)
+
+  const facts = await handler({ agent: h.agent, rawInput: 'facts' })
+  assert.match(facts.text, /我叫小林/)
+
+  const exported = await handler({ agent: h.agent, rawInput: 'export' })
+  assert.equal(exported.kind, 'success')
+  const file = /已导出：(.+)$/.exec(exported.text)?.[1]
+  assert.ok(file && fs.existsSync(file.trim()))
+
+  const help = await handler({ agent: h.agent, rawInput: 'nope' })
+  assert.equal(help.kind, 'error')
+  runtime.dispose()
+})
+
+await test('插件入口：name/inject 与 apply 装配', async () => {
+  const h = createHarness()
+  assert.equal(name, 'dsh-isle')
+  assert.deepEqual(inject, ['agents'])
+  apply(h.ctx, baseConfig(path.join(TMP, 'entry')))
+  h.ctx.emit('agent/created', { agent: h.agent })
+  assert.equal(h.sections.length, 1)
+  assert.equal(h.commands.length, 1)
+  assert.equal(h.effects.length, 1)
+  h.effects[0]()
+  assert.ok(h.disposedSections >= 1)
+})
+
+await test('插件卸载：effect disposer 清理缓存与 section', async () => {
+  const h = createHarness()
+  const runtime = createRuntime(h.ctx, baseConfig(path.join(TMP, 'dispose')), { now: () => 0 })
+  h.ctx.emit('agent/created', { agent: h.agent })
+  assert.equal(h.effects.length, 1)
+  h.effects[0]()
+  assert.equal(runtime.sessions.size, 0)
+  assert.equal(h.disposedSections, 1)
+})
+
+await test('cite：注入本身不算命中，只有检索命中才 bump', async () => {
+  const h = createHarness()
+  let clock = Date.parse('2026-02-01T00:00:00Z')
+  const runtime = createRuntime(h.ctx, baseConfig(path.join(TMP, 'cite')), { now: () => clock })
+  h.ctx.emit('agent/created', { agent: h.agent })
+
+  // 这条消息里的「我叫小白」会抽出一条事实；同句能被检索命中 → 命中 1 次
+  h.ctx.emit('session/event', h.agent.session, userEvent(1, clock, '我叫小白'))
+  let facts = runtime.facts.list(SID).filter((f) => !f.archived)
+  assert.equal(facts.length, 1)
+  assert.match(facts[0].text, /我叫小白/)
+  assert.equal(facts[0].hits, 1)
+
+  // 下一句不相关：事实仍被注入，但不算命中 → hits 不再涨
+  clock += 1000
+  h.ctx.emit('session/event', h.agent.session, userEvent(2, clock, '今天天气真好'))
+  assert.match(h.sections[0].text(), /我叫小白/)
+  facts = runtime.facts.list(SID).filter((f) => !f.archived)
+  assert.equal(facts[0].hits, 1)
+
+  // 再提一次名字：被检索命中 → 升到 2（这句话不自动抽新事实，避免干扰计数）
+  clock += 1000
+  h.ctx.emit('session/event', h.agent.session, userEvent(3, clock, '小白！'))
+  facts = runtime.facts.list(SID).filter((f) => !f.archived)
+  assert.equal(facts[0].hits, 2)
+  runtime.dispose()
+})
+
+console.log('\n' + '-'.repeat(60))
+if (failures.length) {
+  for (const failure of failures) console.error(`\n[FAIL] ${failure.name}\n${failure.error?.stack ?? failure.error}`)
+  console.error(`\nMOCK FAIL ${passed} passed, ${failures.length} failed`)
+  process.exit(1)
+}
+console.log(`MOCK PASS ${passed} tests`)

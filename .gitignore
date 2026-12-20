@@ -1,0 +1,11 @@
+node_modules/
+*.log
+*.bak*
+logs/
+data/
+memory-chain/
+events/
+summaries/
+facts/
+reviews/
+.DS_Store

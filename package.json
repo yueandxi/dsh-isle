@@ -1,0 +1,50 @@
+{
+  "name": "dsh-isle",
+  "version": "1.0.0",
+  "description": "屿（dsh-isle）——五层记忆链 + 记忆卡 + 生活记录 + 经验层：给 DeepSeek Harness 的本地长期记忆插件",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "examples",
+    "scripts"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "memory",
+    "memory-card",
+    "life-book",
+    "experience",
+    "compaction",
+    "long-term-memory"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "test": "node scripts/check-manifest.mjs && node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-experience.mjs && node scripts/mock-harness.mjs && node scripts/mock-v2.mjs",
+    "test:smoke": "node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-experience.mjs",
+    "test:mock": "node scripts/mock-harness.mjs && node scripts/mock-v2.mjs"
+  },
+  "license": "MIT"
+}

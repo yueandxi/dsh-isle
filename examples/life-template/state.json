@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "lifeFormatVersion": 1,
+  "planVersion": 1,
+  "flags": {
+    "lifeInjection": true
+  },
+  "defaultPerson": "owner",
+  "runHint": ""
+}

@@ -1,0 +1,28 @@
+# dsh-isle bundle patch
+# 把记忆链插件插入 profile 的插件清单。config 可整体省略；下面列出全部可调项。
+- insert:
+    - id: dsh-isle
+      name: 'dsh-isle'
+      # config:
+      #   dataDir: ''            # 默认 <DSH_HOME 或 ~/.dsh>/memory-chain
+      #   recallScope: session   # session | all
+      #   capture:
+      #     user: true
+      #     assistant: true
+      #     toolResults: false
+      #     maxTextChars: 4000
+      #   injection:
+      #     enabled: true
+      #     order: 110
+      #     maxFacts: 20
+      #     maxFactChars: 900
+      #     maxRecall: 3
+      #     maxRecallChars: 600
+      #     totalChars: 1800
+      #   idle:
+      #     enabled: true
+      #     idleMinutes: 30
+      #     pressureRatio: 0.6
+      #     cooldownMinutes: 30
+      #     minTurns: 8
+      #     tickSeconds: 60

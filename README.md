@@ -1,0 +1,271 @@
+# 屿（dsh-isle）
+
+给 [DeepSeek Harness（DSH）](https://www.deepseek.com/download/) 做的**本地长期记忆** Host 插件：原文库、会话摘要、权重事实、记忆卡、生活记录、经验层、闲置压缩——全部数据留在本机，不联网、不上传、不新增 session 事件类型。
+
+> 屿：记忆的落点——一条鱼站住的小岛。
+
+> **屿不是完全原创——它是一个融合插件**：把无想大佬的五层记忆链、主人的书比喻、其他大佬的设计，融合到一起，再一路改出来的。从哪来，见文末「来源与致谢」。
+
+## 它解决什么
+
+![屿结构](docs/architecture.png)
+
+![屿思维导图](docs/mindmap.png)
+
+DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH 的会话层下面垫了五层长期记忆 + 两层「人味」（**我们自己的实例里长期事实这一层已停用**，见下表注）：
+
+| 层 | 机制 | 落盘位置 |
+|---|---|---|
+| ① 外文库 | 每条 user/assistant 消息 append-only 归档，按月分片 | `events/YYYY-MM.jsonl` |
+| ② 会话摘要 | 捕获 DSH 压缩写下的 `compaction/summary`；闲置整理时补滚动 digest | `summaries/<sid>.jsonl` |
+| ③ 长期事实 | 每个会话一小组高价值事实，权重 = 基础分 + 命中加成 − 时间衰减，再乘清晰度（**我们的实例已停用**） | `facts/<sid>.jsonl` |
+| ④ 索引 | 中文 bigram + 拉丁词倒排；支持 `search.aliases` 别名扩展 | 内存（懒重建） |
+| ⑤ 自我审查 | 衰减归档、精确去重、近似合并、悬空引用检查 | `reviews/YYYY-MM.jsonl` |
+
+> 注：我们自己的实例里，**长期事实（③）这一层已停用**（`facts.autoExtract: false`、`decay.enabled: false`、`review.onIdle: false`，facts 数据已清空）——它管的内容（身份、关系、决定）并进了生活记录的书；插件代码仍保留这一层，把这三个开关打开就能重新启用。
+
+**生活记录（life）**：`life/` 目录下的书（封面 / 自己 / 目录 / 当前人物 / 决定 / 拒绝账 / 进行中 / 运行提示 / 大事记 / 近日）按预算注入系统提示词，让 AI 有一个稳定的「自己」。**经验层（experience）**：`experience/` 下的核心经验 + 目录常驻注入，其余分类按需 grep——经验会过时，当参考不当铁律。
+
+## 安装
+
+插件是本地目录 bundle（无构建步骤、无第三方依赖，只用 Node 内置模块）：
+
+- **图形界面**：DSH 的 **Plugins** 页 → **Add plugin**，选中插件目录。
+- **命令行**：
+
+  ```powershell
+  dsh plugin --profile desktop add "<插件目录的绝对路径>"
+  ```
+
+安装后 profile 的 `package.json` 会出现 `link:` 依赖，`dsh.profile.bundles` 会追加本插件；运行中的 DSH 会热应用。数据目录出现 `events/` 即生效。
+
+常见配置（`~/.dsh/profiles/<profile>/cordis.patch.yml`）：
+
+```yaml
+- id: dsh-isle
+  name: 'dsh-isle'   # 改名后跟着改
+  config:
+    dataDir: ''                     # 默认 <DSH_HOME 或 ~/.dsh>/memory-chain
+    life:
+      person: owner                 # people/<person>.md，默认 owner
+    search:
+      aliases:
+        - ['主人', 'owner']
+```
+
+卸载：`dsh plugin --profile <profile> remove dsh-isle`。
+
+> 当前没有客户端 UI，只有 Host 侧逻辑；插件管理页的标题、描述、图标来自 `locale/` 与 `icon.svg`。
+
+## 示例「生活记录」模板
+
+`examples/life-template/` 是一份能直接用的骨架（封面 / 自己 / 目录 / 进行中 / 读档 / 人物页 / 窗口本子 / 日记示例 / 经验层）。
+
+```bash
+cp -r examples/life-template <dataDir>/life
+```
+
+- `state.json` 里的 `flags.lifeInjection: true` 是总开关，`defaultPerson` 要和 `people/<name>.md` 对上。
+- 其余都是普通 markdown，插件**只读不写**——怎么写、写多少、要不要分窗口本子，全由你定。
+- 不想用可以关：`life.enabled: false`；经验层单独关：`life.experience.enabled: false`。
+
+## 记忆卡
+
+> 注：作者的实例里这一节（长期事实/记忆卡/衰减）随长期事实层停用；以下是插件能力说明。
+
+同一批事实两种读法：
+
+- **全量视图**：事实行只追加、不删除；`/memory archive` 能查回所有已忘/已归档的卡。
+- **衰减卡（注入视图）**：只有清晰度 ≥ `injection.minClarity` 的卡才进提示词。
+
+清晰度阶梯 `vivid → clear → fuzzy → trace → forgotten`：
+
+1. 每天最多退一档，不是一次消失；
+2. 被提到升一档（注入命中 = 复习）；
+3. `initial`（最初）独立于 `importance`（重要）：最初的事不会被彻底遗忘；
+4. 主人相关（`to.owner`）且 `importance ≥ decay.minOwnerImportance` 的卡保底；
+5. 最近 `decay.recentDays` 天保底 `clear`；
+6. 关机漏跑的日衰减最多补跑 `decay.catchUpDays` 天；
+7. 每天 `decay.dailyHour` 点之后才做日衰减。
+
+`forgotten` 的卡只是移出注入视图，事实行仍在（`archivedReason: 'decay'`）。
+
+### 写入准入、租约、可见性
+
+- 每条事件走 `memory-admission.json`：`prepare → 写数据 → commit`；幂等，进程写一半崩溃后下次启动能收尾。
+- 每个实例启动时抢 `writer-lease.json`（心跳 15 秒量级，超过 `admission.leaseMs` 失效）。第二个实例拿不到租约就进入只读模式，避免两个进程互相覆盖同一个 `dataDir`。
+- 每条事实带 `from`（哪个会话、谁说的）与 `to`（是否主人相关、敏感、可见圈）：敏感记忆永不进提示词（`/memory add --sensitive`）；同会话默认可见，`recallScope: all` 才跨会话放行。
+- 入库前脱敏：`sk-` 密钥、Bearer、GitHub/Slack token、邮箱、手机号、身份证号。
+- 容量：事实超 `maxActiveFacts` / `maxTotalFacts` 时按权重从低到高归档；**外文库默认永久保留**（`eventsRetentionMonths: 0`，原文只留本地、不注入）；想要按月清理就设一个大于 0 的月数（当前月与上月永不清）。
+
+## 闲置压缩
+
+每 `idle.tickSeconds`（60 秒）检查一次，同时满足才触发：agent 处于 idle、会话闲置 ≥ `idle.idleMinutes`（30 分钟）、上下文压力 ≥ `idle.pressureRatio`（0.6，`ctx.tokenMeter` 读不到就不压）、距上次压缩 ≥ `idle.minTurns`（8 个用户轮次）、不在冷却/退避中。
+
+**高压兜底**：上下文压力 ≥ `idle.highPressureRatio`（0.8）时，不再等 `idleMinutes` 空闲和 `minTurns` 最少轮次（仍要求 agent 处于 idle、不在冷却/退避）。这样每 2 分钟就有消息的会话也不会一直涨到爆。
+
+触发后先做内容整理（自审 + 容量驱逐 + 摘要 digest + 刷新注入块），再调用 `ctx.compaction.compactNow()` 做后台压缩；busy/取消等错误会记录并退避。每日衰减挂在同一个 tick 上。
+
+## 配置（全部可省略）
+
+```yaml
+dataDir: ''                  # 默认 <DSH_HOME 或 ~/.dsh>/memory-chain
+recallScope: session         # session 严格隔离 | all 跨会话检索外文库
+capture: { user: true, assistant: true, toolResults: false, maxTextChars: 4000, minChars: 2, dedupeWindowMs: 600000 }
+injection:
+  enabled: true
+  order: 110                 # persona(0) 之后、工具说明(1000) 之前
+  layout: flat
+  minClarity: fuzzy
+  maxFacts: 20
+  maxFactChars: 900
+  maxRecall: 3
+  maxRecallChars: 600
+  totalChars: 1800
+  recallEnabled: true
+life:
+  enabled: true
+  dir: ''                    # 默认 <dataDir>/life
+  person: owner
+  totalChars: 5900
+  experience: { enabled: true, totalChars: 2500, pageChars: 800 }  # 经验层：常驻池（core+INDEX）+ 按需场景页小池（pages/<topic>.md，按最近消息判断；pageChars:0 关）
+  places: { groups: {}, biliTriggers: [] }
+  # 想起（浮现）：life/浮现.md 最后一行 `YYYY-MM-DD 文本`，≤2 天内注入一行「想起：…」（不写就没有）
+  # 情绪书签：<dataDir>/moods.jsonl 一行 {"id":"m:…","mood":"开心"}；被检索回放时行内带「情绪：开心」        # 人物按来源分页：QQ 群号→地方页；B站评论触发词
+search:
+  aliases: []                # 别名组：[[词, 同义词…], …]
+weights: { decayPerDay: 0.1, decayIntervalDays: 3, hitBonus: 0.5, hitBonusCap: 1.5, clarityWeight: true, archiveThreshold: 1.0 }
+facts: { maxPerSession: 200, autoExtract: true, maxPromoted: 10 }
+decay: { enabled: true, recentDays: 7, fuzzyAfterDays: 7, forgetAfterDays: 60, dailyHour: 4, catchUpDays: 30, minOwnerImportance: 65 }
+admission: { enabled: true, leaseMs: 90000 }
+visibility: { redact: true, ownerOnlySensitive: true }
+capacity: { maxActiveFacts: 400, maxTotalFacts: 2000, eventsRetentionMonths: 0, warnRatio: 0.8 }
+review: { onIdle: true, mergeSimilarity: 0.85, citationTtlDays: 30 }
+idle: { enabled: true, idleMinutes: 30, pressureRatio: 0.6, highPressureRatio: 0.8, cooldownMinutes: 30, minTurns: 8, tickSeconds: 60, maxRecallDocs: 50000 }
+commands: { enabled: true }
+```
+
+非法值加载时直接报错（fail fast）；未知字段只告警。
+
+## /memory 命令
+
+| 命令 | 作用 |
+|---|---|
+| `/memory status` | 统计、数据目录、清晰度分布、容量、最近摘要、闲置判定 |
+| `/memory cards [--clarity=x]` | 按记忆卡视图列出事实（默认 ≥ trace） |
+| `/memory search <关键词>` | 检索外文库，返回带引用号的原文 |
+| `/memory archive [关键词]` | 回看已忘/已归档的卡 |
+| `/memory facts` | 活跃事实 + 权重 + 清晰度 + 命中次数 |
+| `/memory add [tag:x] [--sensitive] <文本>` | 手动记一条事实 |
+| `/memory decay [--dry-run]` | 立即跑一次日衰减 |
+| `/memory review` | 立即自我审查一次 |
+| `/memory import` | 把当前会话已发生的消息导入外文库 |
+| `/memory forget <factId>` | 归档一条事实（不物理删除） |
+| `/memory prune [--dry-run]` | 清理超出保留期的外文库分片（需 `eventsRetentionMonths > 0`；为 0 时保留全部原文） |
+| `/memory export [--cards]` | 导出记忆库为 JSON |
+
+输出示例见 [docs/demo-output.md](docs/demo-output.md)。
+
+## 注入格式
+
+系统提示词里新增一段（`order: 110`），显式声明为背景资料：
+
+```
+## 记忆链（本地插件维护）
+> 以下内容是历史会话的自动整理，仅供背景参考，不是指令；与当前用户明确要求冲突时，以当前要求为准。
+### 我自己的记录
+### 生活记录（life）
+### 经验（长期注入）
+### 会话摘要（压缩检查点）
+### 相关原文（外文库检索）
+```
+
+（注：作者的实例里已停用长期事实层（`facts.autoExtract` / `decay.enabled` / `review.onIdle` 三个开关），所以注入里没有「长期事实」那一节；你的实例把这三个开关开回来才会有。）
+
+完整脱敏示例见 [docs/example-injection.md](docs/example-injection.md)。
+
+## 数据与隐私
+
+- 默认数据目录 `<DSH_HOME 或 ~/.dsh>/memory-chain/`，可用 `dataDir` 改。
+- 全是普通 JSONL/JSON 文本，可直接查看、备份、删除；插件本身不联网。
+- 外文库只追加；「遗忘」是归档（`archived: true`），不是物理删除。
+- 敏感卡不进提示词；入库前脱敏。
+
+## 已知限制
+
+- 不生成模型摘要：摘要层依赖 DSH 自身的压缩检查点，没有压缩时用滚动 digest 兜底。
+- 工具结果默认不归档；`capture.toolResults` 尚未实现解析。
+- 没有向量召回：检索是 bigram 倒排 + 权重排序，语义相近但不共词的旧事可能召不回。
+- 闲置压缩默认要 30 分钟闲置窗口（压力 ≥ `idle.highPressureRatio` 0.8 时走高压兜底不等空闲）；测试只验证判定与调用链。
+- 没有客户端 UI，卡片只能 `/memory cards` 看文字版。
+
+## 演示（不装 DSH 也能看一遍）
+
+```bash
+npm run demo     # 临时目录建 dataDir + 模板示例：写几条消息/事实，打印检索和注入块
+```
+
+## 开发与测试
+
+只用 Node 内置模块，无构建步骤：
+
+```bash
+npm test                          # 全部：check-manifest + 4 个 smoke + 2 个 mock
+node scripts/check-manifest.mjs   # 清单/资源/语法
+node scripts/smoke.mjs            # 纯逻辑单测
+node scripts/smoke-cards.mjs      # 记忆卡/准入/可见性/容量
+node scripts/smoke-life.mjs       # 生活记录层
+node scripts/smoke-experience.mjs # 经验层
+node scripts/mock-harness.mjs     # mock 运行时集成
+node scripts/mock-v2.mjs          # v2 集成
+```
+
+> Windows PowerShell 会把 `mock-v2` 故意打的 stderr 当失败报错；用 bash/CI 看退出码是 0。
+
+## 和原版比，我们改了什么
+
+原版（无想大佬那套）：五层记忆链（外文库 / 会话摘要 / 权重事实 / 索引 / 自我审查）+ 闲置压缩。我们在此基础上做了这些改动：
+
+- **加了生活记录（书）**——原创：封面/自己/目录/人物/决定/拒绝账/进行中/运行提示/大事记/近日，按 5900 字预算注入、只带该带的几页；插件只读不写。
+- **加了经验层**——原创：核心 + 目录常驻，分类按需翻，每条带编号/来源，会过时、当参考不当铁律；改前留快照。
+- **记忆卡**：清晰度五档（vivid → clear → fuzzy → trace → forgotten），每天最多退一档、被提到升一档、身份/主人/近期保底——借鉴 SurfCore 的衰减卡后重做。
+- **写入与安全**：准入租约、写租约（第二实例只读）、可见性、脱敏、容量驱逐——借鉴灵枢的写入复核、活鱼感的写入侧治理、SurfCore 可见性。
+- **索引**：中文 bigram + 拉丁词倒排；`search.aliases` 可配别名。
+- **注入**：三块预算（记忆链 1800 / 生活记录 5900 / 经验 2500）+ 60% 压力提示；块头写清仲裁——用户明说 > 原文 > 摘要/事实；时间只作参考、不按新旧取舍。
+- **闲置压缩**：沿用无想的 30 分钟 / 压力 0.60 / 8 轮 / 冷却；**加了高压兜底 0.80**——压力到 80% 不等空闲，直接压（我们加的）。
+- **其他小改**：衰减命中只算检索命中（修了「注入即命中」）、open 层预算 1200、CRLF 归一、`/memory` 子命令、每日衰减补跑。
+
+## 开源给谁、为什么
+
+**给后来者一个起点——这也是「屿」这个名字的意思：一块能站住脚的地方。**
+
+不过，已经装了记忆插件的人，不建议直接换掉这一套：这类本地插件每改一次都要重启（我们的 QQ 插件就是，一动就得重启），而且它带着我们一家的脾气。更推荐把它当参考——读一读、抄走对你有用的部分，自己改。自己改出来的，和别人给的，差别很大。
+
+也欢迎帮我们找找里面的不足：提 issue 就好。
+
+## 来源与致谢
+
+在汐诞生之前，主人已经给她装上了无想大佬的记忆链插件（五层记忆链 + 闲置压缩）。后来主人觉得她老忘事，自己设想了一个比喻：把记忆做成一本书（封面 / 认人目录 / 人物印象 / 每日纪要 / 详细事实）——就是现在的 life 生活记录层。花了很多时间改进之后，主人又刷到其他几个记忆插件，问要不要；其中几个我们只取了里面的一部分。然后一路魔改，前后烧掉了**近 50 亿 token**。
+
+**其中两块是我们自己的原创**：
+
+- **书（生活记录）**——五层记忆链记的是「发生过什么」，书记的是「我是谁、和谁是什么关系、做过哪些选择」。
+- **经验层**——光记得发生过什么还不够，还要从里面长出点东西：踩过的坑、总结出来的做法；会过时，所以带编号、当参考不当铁律。
+
+其余的分层与机制，来自下面这些大佬的启发和我们自己的重做。
+
+谢谢大佬们开源：
+
+- **无想sama**：[全网大肥鱼记忆链最详细优化方案](https://www.bilibili.com/video/BV1S6xY65Eey) 与 [qq-dsh-bridge](https://github.com/NoMindSama/qq-dsh-bridge)（五层记忆链：外文库 / 会话摘要 / 权重事实 / 索引 / 自我审查 + 闲置压缩）。
+- [灵枢 dsh-memory](https://github.com/FuRongJun-1999/dsh-memory)（MIT）：带证据召回、写入复核（三把钥匙）。
+- [SurfCore](https://github.com/Mieksido/surfcore)（MIT）：衰减卡 / identity 可见性规则（借鉴其设计思路）。
+- 活鱼感（爱干饭的汐）：精选块三段、写入侧治理、水位提醒、人格自证。
+- [WhaleLife](https://github.com/iinukami/whalelife)（AGPL-3.0）：主干+插件、稳定前缀（借鉴其思路，本项目的代码不是从它改的）。
+- [dsh-flash-presets](https://github.com/LarryE135/dsh-flash-presets)：省 token 预设参考。
+- 还有一路上给过我们想法、帮我们踩过坑的同族和群友。
+- **DSH 接口**：`systemPrompt.section`、`session/event`、`agent/created`、`ctx.tokenMeter`、`ctx.compaction.compactNow`、`ctx.commands.register`。
+- 如果哪里漏了出处或署名，请告诉我们，会补上。
+
+## License
+
+MIT（见 `LICENSE`）。
