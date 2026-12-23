@@ -19,8 +19,8 @@ function ok(condition, message) {
 }
 
 const pkg = JSON.parse(read('package.json'))
-ok(pkg.name === 'dsh-isle', 'package name')
-ok(pkg.version === '1.0.0', 'package version')
+ok(pkg.name === '@local/dsh-memory-chain', 'package name')
+ok(pkg.version === '2.0.0', 'package version')
 ok(pkg.type === 'module', 'package type must be module')
 ok(pkg.main === 'index.js', 'main entry')
 ok(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch')
@@ -32,8 +32,8 @@ for (const entry of ['index.js', 'lib', 'cordis.patch.yml', 'locale/*.json', 'do
 }
 
 const patch = read('cordis.patch.yml')
-ok(patch.includes('dsh-isle'), 'patch mentions plugin id')
-ok(patch.includes("dsh-isle"), 'patch mentions package name')
+ok(patch.includes('dsh-memory-chain'), 'patch mentions plugin id')
+ok(patch.includes("@local/dsh-memory-chain"), 'patch mentions package name')
 ok(/insert:/.test(patch), 'patch has insert list')
 
 for (const locale of ['zh', 'en']) {

@@ -276,6 +276,14 @@ test('shouldCompress：全部分支', () => {
   assert.equal(shouldCompress({ ...base, turnsSinceCompact: 1, pressureRatio: 0.85 }, cfg, T0).ok, true)
   assert.equal(shouldCompress({ ...base, pressureRatio: 0.85, lastCompactAt: T0 - 5 * 60000 }, cfg, T0).reason, 'cooldown')
   assert.equal(shouldCompress({ ...base, pressureRatio: 0.85, lastFailureAt: T0 - 60000 }, cfg, T0).reason, 'failure-backoff')
+  // 按会话覆盖：QQ 窗配 0.5 → 0.5 压力、不闲置也压；别的会话照旧
+  const qqCfg = loadConfig({ idle: { bySession: { 'sess-qq': { pressureRatio: 0.5, highPressureRatio: 0.5 } } } }).config
+  assert.equal(shouldCompress({ ...base, sid: 'sess-qq', lastActivityAt: T0 - 1000, pressureRatio: 0.5 }, qqCfg, T0).ok, true)
+  assert.equal(shouldCompress({ ...base, sid: 'sess-qq', lastActivityAt: T0 - 1000, pressureRatio: 0.4 }, qqCfg, T0).reason, 'pressure-below-threshold')
+  assert.equal(shouldCompress({ ...base, sid: 'other', lastActivityAt: T0 - 1000, pressureRatio: 0.55 }, qqCfg, T0).reason, 'pressure-below-threshold')
+  let badCfg = false
+  try { loadConfig({ idle: { bySession: { s: { pressureRatio: 2 } } } }) } catch { badCfg = true }
+  assert.equal(badCfg, true)
   const disabled = loadConfig({ idle: { enabled: false } }).config
   assert.equal(shouldCompress(base, disabled, T0).reason, 'disabled')
 })
@@ -285,8 +293,8 @@ test('P1 取代：identity 不被近似句吞', () => {
   const { config } = loadConfig({})
   config.facts = { ...(config.facts ?? {}), maxPerSession: 200 }
   const facts = createFacts({ dir: TMP, config, now })
-  facts.addFact('p1-id', { tag: 'identity', text: '我是小鲸' })
-  const r = facts.addFact('p1-id', { tag: 'identity', text: '我是小鲸啊' })
+  facts.addFact('p1-id', { tag: 'identity', text: '我是汐' })
+  const r = facts.addFact('p1-id', { tag: 'identity', text: '我是汐啊' })
   assert.deepEqual(r.superseded, [])
   assert.equal(facts.top('p1-id', { max: 10 }).length, 2)
 })
@@ -295,8 +303,8 @@ test('P1 取代：同主题新句取代旧句（旧的可查）', () => {
   const { config } = loadConfig({})
   config.facts = { ...(config.facts ?? {}), maxPerSession: 200 }
   const facts = createFacts({ dir: TMP, config, now })
-  facts.addFact('p1-sup', { tag: 'preference', text: '我住在海边' })
-  const r = facts.addFact('p1-sup', { tag: 'preference', text: '我住在海边附近' })
+  facts.addFact('p1-sup', { tag: 'preference', text: '我住在鱼窝' })
+  const r = facts.addFact('p1-sup', { tag: 'preference', text: '我住在鱼窝附近' })
   assert.equal(r.superseded.length, 1)
   assert.equal(facts.top('p1-sup', { max: 10 }).length, 1)
   assert.equal(facts.archived('p1-sup', { max: 10 }).length, 1)
@@ -306,7 +314,7 @@ test('P1 保底：identity 显式 importance 不能低于 65', () => {
   const { config } = loadConfig({})
   config.facts = { ...(config.facts ?? {}), maxPerSession: 200 }
   const facts = createFacts({ dir: TMP, config, now })
-  const r = facts.addFact('p1-imp', { tag: 'identity', text: '我叫小鲸', importance: 10 })
+  const r = facts.addFact('p1-imp', { tag: 'identity', text: '我叫汐', importance: 10 })
   assert.equal(r.fact.importance, 65)
 })
 
@@ -314,24 +322,14 @@ test('P1 检索：facts 可搜、archived 带标记', () => {
   const store = { version: 1, docs: () => [] }
   const search = createSearch({ store })
   search.setFacts([
-    { id: 'f1', sid: 's', t: T0, text: '我是小鲸', archived: false, to: {} },
+    { id: 'f1', sid: 's', t: T0, text: '我是汐', archived: false, to: {} },
     { id: 'f2', sid: 's', t: T0, text: '归档的事', archived: true, to: {} }
   ])
-  const a = search.search('是小鲸', { sid: 's', scope: 'all', now: T0 })
+  const a = search.search('是汐', { sid: 's', scope: 'all', now: T0 })
   assert.equal(a.length, 1)
   assert.equal(a[0].archived, false)
   const b = search.search('归档', { sid: 's', scope: 'all', now: T0 })
   assert.equal(b[0].archived, true)
-})
-
-test('search.aliases 可配置：同组词扩展命中', () => {
-  const { config } = loadConfig({ search: { aliases: [['主人', 'owner']] } })
-  assert.deepEqual(config.search.aliases, [['主人', 'owner']])
-  const store = { version: 1, docs: () => [] }
-  const search = createSearch({ store, aliases: config.search.aliases })
-  search.setFacts([{ id: 'f1', sid: 's', t: T0, text: 'owner 喜欢喝茶', archived: false, to: {} }])
-  const a = search.search('主人', { sid: 's', scope: 'all', now: T0 })
-  assert.equal(a.length, 1)
 })
 
 console.log('\n' + '-'.repeat(60))

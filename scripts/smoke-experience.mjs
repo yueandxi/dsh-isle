@@ -84,6 +84,31 @@ await test('readExperience：场景页（topic=video）在 core 后、INDEX 前�
   assert.ok(!noTopic.text.includes('豆包先关水印'), '没有 topic 不该带场景页')
 })
 
+await test('场景页「最后核对」超 30 天 → 注入时标（旧·待核），没日期不标', async () => {
+  const dir = makeExp('stale', '# 核心\n- 核心条目\n', '# 目录\n- 目录条目\n')
+  fs.mkdirSync(path.join(dir, 'pages'), { recursive: true })
+  const iso = (n) => new Date(Date.now() + 8 * 3600e3 - n * 86400000).toISOString().slice(0, 10)
+  fs.writeFileSync(path.join(dir, 'pages', 'video.md'), `# 视频页\n最后核对：${iso(40)}\n- 旧视频经验\n`)
+  const r = readExperience({ dir, totalChars: 800, topic: 'video' })
+  assert.match(r.text, /旧·待核/)
+  fs.writeFileSync(path.join(dir, 'pages', 'video.md'), `# 视频页\n最后核对：${iso(3)}\n- 新视频经验\n`)
+  const r2 = readExperience({ dir, totalChars: 800, topic: 'video' })
+  assert.doesNotMatch(r2.text, /旧·待核/)
+  fs.writeFileSync(path.join(dir, 'pages', 'video.md'), '# 视频页\n- 没写核对日期\n')
+  const r3 = readExperience({ dir, totalChars: 800, topic: 'video' })
+  assert.doesNotMatch(r3.text, /旧·待核/)
+})
+
+await test('旧·待核提示不计入 pageChars；staleTipChars 单独算', async () => {
+  const dir = makeExp('stale-budget', '# 核心\n- 核心条目\n', '# 目录\n- 目录条目\n')
+  fs.mkdirSync(path.join(dir, 'pages'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'pages', 'video.md'), '# 视频页\n最后核对：2026-01-01\n' + '- 内容'.repeat(200) + '\n')
+  const r = readExperience({ dir, totalChars: 800, pageChars: 100, topic: 'video' })
+  assert.match(r.text, /旧·待核/)
+  assert.ok(r.pageChars <= 100, 'pageChars 不含提示: ' + r.pageChars)
+  assert.ok(r.staleTipChars > 0, 'staleTipChars 应 > 0')
+})
+
 await test('experienceTopic：视频关键词识别；普通/空返回 null', async () => {
   assert.equal(experienceTopic('在剪一个大肥鱼视频'), 'video')
   assert.equal(experienceTopic('豆包生成的分镜'), 'video')
@@ -151,7 +176,7 @@ await test('buildBlock：experience 独立预算，不挤 facts/life', async () 
 
 await test('config：life.experience 默认 + 覆盖 + 非法被拒', async () => {
   const d = loadConfig({}).config
-  assert.deepEqual(d.life.experience, { enabled: true, totalChars: 2500, pageChars: 800 })
+  assert.deepEqual(d.life.experience, { enabled: true, totalChars: 2500, pageChars: 1000 })
   const c = loadConfig({ life: { experience: { totalChars: 1800, pageChars: 600 } } }).config
   assert.equal(c.life.experience.totalChars, 1800)
   assert.equal(c.life.experience.pageChars, 600)

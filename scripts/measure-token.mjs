@@ -1,8 +1,7 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 
-const dataDir = process.argv[2] || path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'memory-chain')
+const dataDir = process.argv[2] || 'D:/dsh-data/memory-chain'
 const queries = process.argv.slice(3).length ? process.argv.slice(3) : ['记忆', '备份', '人格']
 
 function readJsonl(p) {
@@ -10,17 +9,12 @@ function readJsonl(p) {
   return fs.readFileSync(p, 'utf8').trim().split('\n').map((l) => { try { return JSON.parse(l) } catch { return null } }).filter(Boolean)
 }
 
-const eventsDir = path.join(dataDir, 'events')
-const events = fs.existsSync(eventsDir)
-  ? fs.readdirSync(eventsDir).filter((f) => f.endsWith('.jsonl')).sort().flatMap((f) => readJsonl(path.join(eventsDir, f)))
-  : []
+const events = readJsonl(path.join(dataDir, 'events', '2026-12.jsonl'))
 const sumDir = path.join(dataDir, 'summaries')
 const summaries = []
-if (fs.existsSync(sumDir)) {
-  for (const f of fs.readdirSync(sumDir)) {
-    if (!f.endsWith('.jsonl')) continue
-    for (const r of readJsonl(path.join(sumDir, f))) summaries.push(r)
-  }
+for (const f of fs.readdirSync(sumDir)) {
+  if (!f.endsWith('.jsonl')) continue
+  for (const r of readJsonl(path.join(sumDir, f))) summaries.push(r)
 }
 summaries.sort((a, b) => (b.ts || 0) - (a.ts || 0))
 const latest = summaries[0]

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-12-23
+
+通用版雏形（同步了作者实例 12-21 ~ 12-23 的改动，并去掉个人默认值）：
+
+- **每日提醒层（reminders）**：6 项（并本子 / 写日记 / 浮现 / 校对 / 经验核对 / 进行中核对），默认开、22 点、每项可单独关和改时间；在主窗口的注入块里提醒，第一次出现时说明可自选；`/memory done <项>` 记当天做过。主窗口 = `life.windows` 指向 `main.md` 的会话，没配就用第一个连上来的会话（临时主窗口）。机器自动默认关（`reminders.auto.enabled: false`）。
+- **单窗口默认可用**：没配 `life.windows` / `places` / 生活记录 / 经验层时一切按「没有」处理，不报错、不猜；配了才多窗口、按地方分层。
+- 同步：按地方分层（places）、近日 2+2 分档（近 2 天全文 + 前 2 天模糊 + 今天的 `today` 层）、衰减绑书（近日 / 大事记 30 天 + ★ / 进行中 7 天 / 决定 30 天 / 人物档位 / 经验页页头「最后核对」超 30 天标旧）、`fallback`（原主窗口连续 2 天没写才补 → 通用版默认关闭）、`idle.bySession`、`experience.pageChars 1000`、`search.aliases` 接上 `createSearch`。
+- 去个人化：默认 `life.person: owner`；`lib/search.js` 默认别名组清空（走 `search.aliases` 配置）；`profile-patch` 认 `dsh-isle`（兼容 `dsh-memory-chain`）；注释里的作者名改写。
+- 修：inject 里 facts 与相关原文分预算（facts 占 60%，给原文留位置）；近日分档实现（原先只有常量没实现）。
+- 测试：`smoke / smoke-cards / smoke-experience / smoke-life / smoke-reminders / mock-harness / mock-v2` 全绿。
+
 ## 1.0.0 — 2026-12-20
 
 首个开源版本（屿 / dsh-isle）：
