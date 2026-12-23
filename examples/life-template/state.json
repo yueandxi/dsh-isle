@@ -5,6 +5,6 @@
   "flags": {
     "lifeInjection": true
   },
-  "defaultPerson": "主人",
+  "defaultPerson": "owner",
   "runHint": ""
 }

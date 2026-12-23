@@ -47,7 +47,7 @@ DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH
   config:
     dataDir: ''                     # 默认 <DSH_HOME 或 ~/.dsh>/memory-chain
     life:
-      person: 主人                 # people/<person>.md，默认 主人
+      person: owner                 # people/<person>.md，默认 owner（想用中文名填自己填）
     search:
       aliases:
         - ['主人', 'owner']
@@ -126,7 +126,7 @@ injection:
 life:
   enabled: true
   dir: ''                    # 默认 <dataDir>/life
-  person: 主人
+  person: owner
   totalChars: 5900
   experience: { enabled: true, totalChars: 2500, pageChars: 1000 }  # 经验层：常驻池（core+INDEX）+ 按需场景页小池（pages/<topic>.md，按最近消息判断；pageChars:0 关）
   places: { groups: {}, biliTriggers: [] }
