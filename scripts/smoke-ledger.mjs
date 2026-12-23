@@ -1,5 +1,5 @@
 /**
- * 自动并本子单测：游标增量、按天、幂等、没窗口不并、auto 关。
+ * 自动并本子单测：基线（不并历史）、游标增量、按天、幂等、没窗口不并、auto 关。
  * 运行：node scripts/smoke-ledger.mjs
  */
 import assert from 'node:assert/strict'
@@ -22,20 +22,23 @@ function setup(name, extra = {}) {
   fs.mkdirSync(path.join(dataDir, 'life', 'windows'), { recursive: true })
   fs.mkdirSync(path.join(dataDir, 'life', 'days'), { recursive: true })
   const cfg = loadConfig({ dataDir, life: { dir: path.join(dataDir, 'life'), windows: { 's-main': 'main.md', 's-qq': 'qq.md' } }, ...extra }).config
-  return { dataDir, cfg, now: () => Date.UTC(2026, 11, 23, 10, 30) }
+  return { dataDir, cfg, now: () => Date.UTC(2026, 11, 23, 10, 30), diary: path.join(dataDir, 'life', 'days', '2026-12-23.md') }
 }
 
-test('增量并进当天日记，带来源；重复 merge 不重复', () => {
-  const { dataDir, cfg, now } = setup('a')
-  fs.writeFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '# qq 本子\n- 15:0x 群里问了模型\n')
+test('首次见到已有本子只记基线（不并历史）；之后增量并进当天日记，带来源；重复 merge 不重复', () => {
+  const { dataDir, cfg, now, diary } = setup('a')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '# qq 本子\n- 历史旧行\n')
   const l = createLedger({ dataDir, config: cfg, now })
+  assert.equal(l.merge().merged, 0) // 基线：历史不灌进当天日记
+  fs.appendFileSync(wf, '- 15:0x 群里问了模型\n')
   assert.equal(l.merge().merged, 1)
-  const diary = path.join(dataDir, 'life', 'days', '2026-12-23.md')
   let txt = fs.readFileSync(diary, 'utf8')
   assert.ok(txt.includes('## ' + LEDGER_SECTION))
   assert.ok(txt.includes('- [qq.md] - 15:0x 群里问了模型'))
-  assert.equal(l.merge().merged, 0)
-  fs.appendFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '- 16:0x 又一条\n')
+  assert.ok(!txt.includes('历史旧行'))
+  assert.equal(l.merge().merged, 0) // 幂等
+  fs.appendFileSync(wf, '- 16:0x 又一条\n')
   assert.equal(l.merge().merged, 1)
   txt = fs.readFileSync(diary, 'utf8')
   assert.ok(txt.includes('- [qq.md] - 16:0x 又一条'))
@@ -44,18 +47,23 @@ test('增量并进当天日记，带来源；重复 merge 不重复', () => {
 
 test('写到一半的行不并，等下一行写完', () => {
   const { dataDir, cfg, now } = setup('b')
-  fs.writeFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '- 半行没有换行')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '')
   const l = createLedger({ dataDir, config: cfg, now })
+  l.merge() // 基线（空文件）
+  fs.appendFileSync(wf, '- 半行没有换行')
   assert.equal(l.merge().merged, 0)
-  fs.appendFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '\n')
+  fs.appendFileSync(wf, '\n')
   assert.equal(l.merge().merged, 1)
 })
 
 test('已有日记（含第一层）时插入到窗口流水节，不动别的节', () => {
-  const { dataDir, cfg, now } = setup('c')
-  const diary = path.join(dataDir, 'life', 'days', '2026-12-23.md')
+  const { dataDir, cfg, now, diary } = setup('c')
   fs.writeFileSync(diary, '# 2026-12-23\n\n## 今天事件（第一层）\n\n- 正事\n\n## 细节\n\n- 别的\n')
-  fs.writeFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '- 群里一句\n')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '')
+  createLedger({ dataDir, config: cfg, now }).merge()
+  fs.appendFileSync(wf, '- 群里一句\n')
   createLedger({ dataDir, config: cfg, now }).merge()
   const txt = fs.readFileSync(diary, 'utf8')
   assert.ok(txt.includes('## 今天事件（第一层）\n\n- 正事'))
@@ -68,17 +76,24 @@ test('单窗口（没配 windows）不并；ledger.auto=false 不并', () => {
   const d1 = path.join(TMP, 'd1'); fs.mkdirSync(d1, { recursive: true })
   const c1 = loadConfig({}).config
   assert.equal(createLedger({ dataDir: d1, config: c1, now: () => Date.now() }).merge().merged, 0)
-  const { dataDir, cfg } = setup('d2')
-  fs.writeFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '- 一条\n')
+  const { dataDir, diary } = setup('d2')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '')
   const c2 = loadConfig({ dataDir, life: { dir: path.join(dataDir, 'life'), windows: { 's-qq': 'qq.md' } }, ledger: { auto: false } }).config
-  assert.equal(createLedger({ dataDir, config: c2, now: () => Date.UTC(2026, 11, 23, 10, 30) }).merge().merged, 0)
+  const l = createLedger({ dataDir, config: c2, now: () => Date.UTC(2026, 11, 23, 10, 30) })
+  l.merge()
+  fs.appendFileSync(wf, '- 一条\n')
+  assert.equal(l.merge().merged, 0)
+  assert.ok(!fs.existsSync(diary))
 })
 
 test('文件变短（被清空/重写）从头再并', () => {
   const { dataDir, cfg, now } = setup('e')
   const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
-  fs.writeFileSync(wf, '- 第一段\n')
+  fs.writeFileSync(wf, '')
   const l = createLedger({ dataDir, config: cfg, now })
+  l.merge()
+  fs.appendFileSync(wf, '- 第一段\n')
   assert.equal(l.merge().merged, 1)
   fs.writeFileSync(wf, '- 新\n')
   assert.equal(l.merge().merged, 1)
