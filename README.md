@@ -71,6 +71,27 @@ DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH
 6. **多窗口 / 自动并本子（可选）**：在 `cordis.patch.yml` 里给 `life.windows` 配 `{ 会话id: 'qq.md', 会话id2: 'main.md' }` → 各窗口注入自己的本子；插件 tick 会把各本子的**新增行**自动并进当天日记 `## 窗口流水（自动并）`（首次见到已有本子只记基线，不并历史）。单窗口不配就没有这一步。
 7. **全部命令**：`/memory help`（清单见下）。**不装也能看一遍**：`node scripts/demo.mjs`；自测：`npm test`。
 
+## 怎么用 / 怎么维护
+
+### 怎么用（日常）
+
+- **记**：在对话里把话说明白就行——偏好、决定、人名/关系、约定，或直接说「记下来」。插件自动做三件事：归档原文（`events/`）、把压缩检查点的摘要和滚动 digest 收进 `summaries/`、把相关原文按检索注入下一轮。
+- **查**：`/memory search <关键词>` 搜外文库原文；`/memory status` 看数据目录/统计/最近摘要；`/memory facts` 看当前会话常驻事实；`/memory archive` 回看忘了/归档的卡；`/memory export` 导出整库。
+- **手动加**：`/memory add <文本>` 加一条常驻事实；`/memory promote <docId>` 把一条原文晋升为常驻事实；`/memory forget <factId>` 归档（不删记录）。
+- **写生活记录（可选）**：「书」（`life/` 下的封面/自己/目录/人物/决定/拒绝账/进行中/大事记/近日/日记）由**你或你的 agent**写，插件只读（唯一例外：自动并本子写 `days/` 的 `## 窗口流水（自动并）` 节）。不想写就不写，插件照样能跑。
+- **经验（可选，但要长期用就值得写）**：`life/experience/core.md` + `INDEX.md` 常驻注入，分类页（如 `work.md`）按需 grep；每条带 `E###` 编号，当参考不当铁律。模板里留了最小示例——**必要的几条自己的核心经验建议写上**（怎么说话 / 怎么做事），这是长期注入里最值钱的一部分；不用可 `life.experience.enabled: false`。
+- **提醒**：`/memory remind` 列出每项开关/时间/频率/上次；`/memory remind <项> hour=N|every=N|on|off|reset` 改；`/memory done <项>` 标今天做过。提醒只在窗口**下次说话**时看到，不依赖定时醒。
+
+### 怎么维护（日常 / 每周 / 出问题时）
+
+- **每日（由提醒驱动，没定时醒就下次说话时补上）**：写当天日记（`今天事件（第一层）` ≤200 字 + 细节）、校对（本子↔日记：记错/矛盾/漏汇总）、经验核对（默认每 7 天一次：删/合/过时、core 升降级、改前快照、改完记 `experience.journal.jsonl`）、进行中核对（`open.md` 哪条该删/标完成/过期）、浮现（挑一句旧话写 `浮现.md`）、流水审核（看自动并进来的窗口流水，把重要的补进今天事件）。
+- **衰减（插件自动）**：事实卡清晰度阶梯（vivid→clear→fuzzy→trace→forgotten，每天最多退一档；被提到升一档；`initial` 与主人高重要度保底）——`/memory decay --dry-run` 预览；生活记录书：**近日 2+2**（近 2 天全文、前 2 天一行模糊、今天单独 `today` 层）、**大事记 30 天**（`★` 不自动过期，由人判断挪 `timeline-archive.md`）、**进行中 7 天**、**决定 30 天**、**人物按档位**（陌生人 1 天 / 认识 30 天 / 熟人 90 天；朋友·家人·根不衰减）、经验页页头「最后核对」超 30 天标「旧·待核」。
+- **容量**：`/memory status` 看容量水位（`capacity.warnRatio` 0.8 起提醒）；超 `maxActiveFacts`/`maxTotalFacts` 按权重从低到高归档；外文库**默认永久保留**（`eventsRetentionMonths: 0`）；`/memory prune --dry-run` 看会清什么（默认 0 不动）。
+- **自审**：`/memory review` 立即跑一次（衰减重算、近似合并、归档低权重、清悬空引用、报告落 `reviews/`）；闲置时也会自动跑（`review.onIdle`）。
+- **备份**：整目录备份 `dataDir` 即可（`events/ summaries/ facts/ life/ moods.jsonl`…都在里面、纯本地、不联网）。外文库是 append-only，重装不丢。
+- **排错**：`/memory status`（数据目录/统计/最近摘要）→ `/memory decay --dry-run` → `/memory review` → 看 `reviews/YYYY-MM.jsonl`；出现「只读模式」是第二个实例没拿到写租约（`writer-lease.json`），关掉另一个实例就好；记忆文件坏了从备份恢复。
+- **「基于经验在动」**：提醒里的「经验核对」+ 常驻检查（core 每条还成立吗、还配常驻吗）就是靠经验层自己在维护自己——所以模板里那几条示例别删光，自己用着用着加上去（过时了就删/降级，重要又常用的提进 core）。
+
 ## 示例「生活记录」模板
 
 `examples/life-template/` 是一份能直接用的骨架（封面 / 自己 / 目录 / 进行中 / 读档 / 人物页 / 窗口本子 / 日记示例 / 经验层）。
