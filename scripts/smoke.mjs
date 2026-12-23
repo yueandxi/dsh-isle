@@ -332,6 +332,16 @@ test('P1 检索：facts 可搜、archived 带标记', () => {
   assert.equal(b[0].archived, true)
 })
 
+test('search.aliases 可配置：同组词扩展命中', () => {
+  const { config } = loadConfig({ search: { aliases: [['主人', 'owner']] } })
+  assert.deepEqual(config.search.aliases, [['主人', 'owner']])
+  const store = { version: 1, docs: () => [] }
+  const search = createSearch({ store, aliases: config.search.aliases })
+  search.setFacts([{ id: 'f1', sid: 's', t: T0, text: 'owner 喜欢喝茶', archived: false, to: {} }])
+  const a = search.search('主人', { sid: 's', scope: 'all', now: T0 })
+  assert.equal(a.length, 1)
+})
+
 console.log('\n' + '-'.repeat(60))
 if (failures.length) {
   for (const failure of failures) console.error(`\n[FAIL] ${failure.name}\n${failure.error?.stack ?? failure.error}`)

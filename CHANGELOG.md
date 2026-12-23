@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 — 2026-12-23
+
+- 提醒：`/memory done <项>` 按会话分开记（`window:'all'` 时互不影响）；临时主窗口改成进程级只认一次（热重载不重认）
+- 提醒新增 `everyDays`（上次做完起算，经验核对默认 7 天）；`/memory remind [<项> hour=N|every=N|on|off|reset]` 查/改提醒设置（存 `reminders.json` 的 overrides）
+- 测试：补 `search.aliases` 单测、提醒/并本子的 runtime 集成测试（mock-harness）、reminders 单测扩到 9 条
+
 ## 1.1.0 — 2026-12-23
 
 通用版雏形（同步了作者实例 12-21 ~ 12-23 的改动，并去掉个人默认值）：

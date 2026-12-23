@@ -331,6 +331,42 @@ await test('cite：注入本身不算命中，只有检索命中才 bump', async
   runtime.dispose()
 })
 
+await test('提醒层 + 自动并本子集成（agent/created 出欢迎提醒；tick 把新行并进当天日记）', async () => {
+  const dataDir = path.join(TMP, 'remind-ledger')
+  const lifeDir = path.join(dataDir, 'life')
+  fs.mkdirSync(path.join(lifeDir, 'windows'), { recursive: true })
+  fs.mkdirSync(path.join(lifeDir, 'days'), { recursive: true })
+  const h = createHarness()
+  const nowMs = Date.UTC(2026, 11, 23, 15, 30) // 12-23 23:30 CST
+  const runtime = createRuntime(h.ctx, {
+    ...baseConfig(dataDir),
+    life: { dir: lifeDir, windows: { [SID]: 'main.md', 'sess-2': 'qq.md' } },
+    ledger: { auto: true }
+  }, { now: () => nowMs })
+  h.ctx.emit('agent/created', { agent: h.agent })
+  // 收到提醒（已有适用的项：流水审核/写日记/校对）；welcome 记过 greeted
+  const block0 = h.sections[0].text()
+  assert.match(block0, /【每日提醒】/)
+  assert.match(block0, /流水审核/)
+  assert.match(block0, /写日记/)
+  const rf = JSON.parse(fs.readFileSync(path.join(dataDir, 'reminders.json'), 'utf8'))
+  assert.equal(rf.greeted, SID)
+  // 窗口本子 qq.md 先写基线，再追加一行
+  const wf = path.join(lifeDir, 'windows', 'qq.md')
+  fs.writeFileSync(wf, '')
+  await runtime.tick()
+  fs.appendFileSync(wf, '- 18:4x 群里一条\n')
+  await runtime.tick()
+  const diary = path.join(lifeDir, 'days', '2026-12-23.md')
+  const txt = fs.readFileSync(diary, 'utf8')
+  assert.match(txt, /## 窗口流水（自动并）/)
+  assert.match(txt, /- \[qq.md\] - 18:4x 群里一条/)
+  // 提醒里出现「流水审核」（有 windows 配置）
+  h.ctx.emit('session/event', h.agent.session, userEvent(2, nowMs, '再看看'))
+  assert.match(h.sections[0].text(), /流水审核/)
+  runtime.dispose()
+})
+
 console.log('\n' + '-'.repeat(60))
 if (failures.length) {
   for (const failure of failures) console.error(`\n[FAIL] ${failure.name}\n${failure.error?.stack ?? failure.error}`)
