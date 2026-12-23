@@ -9,7 +9,8 @@
 - 同步：按地方分层（places）、近日 2+2 分档（近 2 天全文 + 前 2 天模糊 + 今天的 `today` 层）、衰减绑书（近日 / 大事记 30 天 + ★ / 进行中 7 天 / 决定 30 天 / 人物档位 / 经验页页头「最后核对」超 30 天标旧）、`fallback`（原主窗口连续 2 天没写才补 → 通用版默认关闭）、`idle.bySession`、`experience.pageChars 1000`、`search.aliases` 接上 `createSearch`。
 - 去个人化：默认 `life.person: owner`；`lib/search.js` 默认别名组清空（走 `search.aliases` 配置）；`profile-patch` 认 `dsh-isle`（兼容 `dsh-memory-chain`）；注释里的作者名改写。
 - 修：inject 里 facts 与相关原文分预算（facts 占 60%，给原文留位置）；近日分档实现（原先只有常量没实现）。
-- 测试：`smoke / smoke-cards / smoke-experience / smoke-life / smoke-reminders / mock-harness / mock-v2` 全绿。
+- **自动并本子（ledger.auto）**：多窗口本子的新增流水由插件 tick 按日期+来源追加进当天日记 `## 窗口流水（自动并）`（游标增量、幂等）；`ledger` 提醒改为「流水审核」——看一眼自动并进来的流水、把重要的补进今天事件，审核后 `/memory done ledger`。
+- 测试：`smoke / smoke-cards / smoke-experience / smoke-life / smoke-reminders / smoke-ledger / mock-harness / mock-v2` 全绿。
 
 ## 1.0.0 — 2026-12-20
 

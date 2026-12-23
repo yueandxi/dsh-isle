@@ -41,7 +41,7 @@ test('第一个会话成临时主窗口；非主窗口不提醒', () => {
   assert.match(r.notice('s1'), /每日提醒已开启/) // 第一次：告诉用户可开关/改时间
   const later = r.notice('s1')
   assert.match(later, /校对/)
-  assert.match(later, /并本子/)
+  assert.match(later, /流水审核/)
   assert.match(later, /先问用户/)
 })
 

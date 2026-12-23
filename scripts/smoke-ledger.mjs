@@ -1,0 +1,92 @@
+/**
+ * 自动并本子单测：游标增量、按天、幂等、没窗口不并、auto 关。
+ * 运行：node scripts/smoke-ledger.mjs
+ */
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { loadConfig } from '../lib/config.js'
+import { createLedger, LEDGER_SECTION } from '../lib/ledger.js'
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-isle-ledger-'))
+let passed = 0
+const failures = []
+function test(name, fn) {
+  try { fn(); passed += 1; console.log('PASS ' + name) } catch (e) { failures.push({ name, error: e }); console.log('FAIL ' + name + ': ' + (e?.message ?? e)) }
+}
+
+function setup(name, extra = {}) {
+  const dataDir = path.join(TMP, name)
+  fs.mkdirSync(path.join(dataDir, 'life', 'windows'), { recursive: true })
+  fs.mkdirSync(path.join(dataDir, 'life', 'days'), { recursive: true })
+  const cfg = loadConfig({ dataDir, life: { dir: path.join(dataDir, 'life'), windows: { 's-main': 'main.md', 's-qq': 'qq.md' } }, ...extra }).config
+  return { dataDir, cfg, now: () => Date.UTC(2026, 11, 23, 10, 30) }
+}
+
+test('增量并进当天日记，带来源；重复 merge 不重复', () => {
+  const { dataDir, cfg, now } = setup('a')
+  fs.writeFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '# qq 本子\n- 15:0x 群里问了模型\n')
+  const l = createLedger({ dataDir, config: cfg, now })
+  assert.equal(l.merge().merged, 1)
+  const diary = path.join(dataDir, 'life', 'days', '2026-12-23.md')
+  let txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(txt.includes('## ' + LEDGER_SECTION))
+  assert.ok(txt.includes('- [qq.md] - 15:0x 群里问了模型'))
+  assert.equal(l.merge().merged, 0)
+  fs.appendFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '- 16:0x 又一条\n')
+  assert.equal(l.merge().merged, 1)
+  txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(txt.includes('- [qq.md] - 16:0x 又一条'))
+  assert.equal(txt.split('15:0x 群里问了模型').length - 1, 1)
+})
+
+test('写到一半的行不并，等下一行写完', () => {
+  const { dataDir, cfg, now } = setup('b')
+  fs.writeFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '- 半行没有换行')
+  const l = createLedger({ dataDir, config: cfg, now })
+  assert.equal(l.merge().merged, 0)
+  fs.appendFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '\n')
+  assert.equal(l.merge().merged, 1)
+})
+
+test('已有日记（含第一层）时插入到窗口流水节，不动别的节', () => {
+  const { dataDir, cfg, now } = setup('c')
+  const diary = path.join(dataDir, 'life', 'days', '2026-12-23.md')
+  fs.writeFileSync(diary, '# 2026-12-23\n\n## 今天事件（第一层）\n\n- 正事\n\n## 细节\n\n- 别的\n')
+  fs.writeFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '- 群里一句\n')
+  createLedger({ dataDir, config: cfg, now }).merge()
+  const txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(txt.includes('## 今天事件（第一层）\n\n- 正事'))
+  assert.ok(txt.includes('## 细节\n\n- 别的'))
+  assert.ok(txt.includes('## ' + LEDGER_SECTION))
+  assert.ok(txt.includes('- [qq.md] - 群里一句'))
+})
+
+test('单窗口（没配 windows）不并；ledger.auto=false 不并', () => {
+  const d1 = path.join(TMP, 'd1'); fs.mkdirSync(d1, { recursive: true })
+  const c1 = loadConfig({}).config
+  assert.equal(createLedger({ dataDir: d1, config: c1, now: () => Date.now() }).merge().merged, 0)
+  const { dataDir, cfg } = setup('d2')
+  fs.writeFileSync(path.join(dataDir, 'life', 'windows', 'qq.md'), '- 一条\n')
+  const c2 = loadConfig({ dataDir, life: { dir: path.join(dataDir, 'life'), windows: { 's-qq': 'qq.md' } }, ledger: { auto: false } }).config
+  assert.equal(createLedger({ dataDir, config: c2, now: () => Date.UTC(2026, 11, 23, 10, 30) }).merge().merged, 0)
+})
+
+test('文件变短（被清空/重写）从头再并', () => {
+  const { dataDir, cfg, now } = setup('e')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '- 第一段\n')
+  const l = createLedger({ dataDir, config: cfg, now })
+  assert.equal(l.merge().merged, 1)
+  fs.writeFileSync(wf, '- 新\n')
+  assert.equal(l.merge().merged, 1)
+})
+
+console.log('-'.repeat(60))
+if (failures.length) {
+  for (const f of failures) console.error('[FAIL] ' + f.name + '\n' + (f.error?.stack ?? f.error))
+  process.exit(1)
+}
+console.log(`SMOKE-LEDGER PASS ${passed} tests`)
