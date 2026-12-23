@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Isle",
-    "description": "Isle (dsh-isle) — five-layer long-term memory with memory cards, a life book and an experience layer: append-only archive, session summaries, weighted citations, inverted index, self-review and idle compaction. Local-only.",
+    "description": "Isle (dsh-isle) — local memory for AI agents: raw archive, compaction summaries, memory cards, a written life book, an experience layer, daily reminders, automatic window-ledger merging and idle compaction. Works out of the box in a single window; all data stays local.",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "dsh-isle",
   "version": "1.1.1",
-  "description": "屿（dsh-isle）——五层记忆链 + 记忆卡 + 生活记录 + 经验层：给 DeepSeek Harness 的本地长期记忆插件",
+  "description": "屿（dsh-isle）——给 AI 用的本地记忆插件：原文归档、压缩摘要、记忆卡、生活记录的书、经验层、每日提醒、自动并本子、闲置压缩；数据全在本地。",
   "type": "module",
   "main": "index.js",
   "exports": {
