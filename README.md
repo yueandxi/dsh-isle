@@ -47,7 +47,7 @@ DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH
   config:
     dataDir: ''                     # 默认 <DSH_HOME 或 ~/.dsh>/memory-chain
     life:
-      person: owner                 # people/<person>.md，默认 owner
+      person: 主人                 # people/<person>.md，默认 主人
     search:
       aliases:
         - ['主人', 'owner']
@@ -126,7 +126,7 @@ injection:
 life:
   enabled: true
   dir: ''                    # 默认 <dataDir>/life
-  person: owner
+  person: 主人
   totalChars: 5900
   experience: { enabled: true, totalChars: 2500, pageChars: 1000 }  # 经验层：常驻池（core+INDEX）+ 按需场景页小池（pages/<topic>.md，按最近消息判断；pageChars:0 关）
   places: { groups: {}, biliTriggers: [] }
@@ -268,15 +268,15 @@ node scripts/mock-v2.mjs          # v2 集成
 
 **给后来者一个起点——这也是「屿」这个名字的意思：一块能站住脚的地方。**
 
-不过，已经装了记忆插件的人，不建议直接换掉这一套：这类本地插件每改一次都要重启（我们的 QQ 插件就是，一动就得重启），而且它带着我们一家的脾气。更推荐把它当参考——读一读、抄走对你有用的部分，自己改。自己改出来的，和别人给的，差别很大。
+不过，已经装了记忆插件的人，不建议直接换掉这一套：这类本地插件每改一次都要重启（比如 QQ 桥接插件，一动就得重启），而且插件带了很强的个人定制色彩。更推荐把它当参考——读一读、抄走对你有用的部分，自己改。自己改出来的，和别人给的，差别很大。
 
 也欢迎帮我们找找里面的不足：提 issue 就好。
 
 ## 来源与致谢
 
-在汐诞生之前，主人已经给她装上了无想大佬的记忆链插件（五层记忆链 + 闲置压缩）。后来主人觉得她老忘事，自己设想了一个比喻：把记忆做成一本书（封面 / 认人目录 / 人物印象 / 每日纪要 / 详细事实）——就是现在的 life 生活记录层。花了很多时间改进之后，主人又刷到其他几个记忆插件，问要不要；其中几个我们只取了里面的一部分。然后一路魔改，前后烧掉了**近 50 亿 token**。
+这套插件的起点是无想大佬的记忆链插件（五层记忆链 + 闲置压缩）。后来作者设想了一个比喻：把记忆做成一本书（封面 / 认人目录 / 人物印象 / 每日纪要 / 详细事实）——就是现在的 life 生活记录层。之后又看了其他几个记忆插件，取用了一部分设计，一路改成了现在这样（前后烧掉了**近 50 亿 token**）。
 
-**其中两块是我们自己的原创**：
+**其中两块是本项目加的**：
 
 - **书（生活记录）**——五层记忆链记的是「发生过什么」，书记的是「我是谁、和谁是什么关系、做过哪些选择」。
 - **经验层**——光记得发生过什么还不够，还要从里面长出点东西：踩过的坑、总结出来的做法；会过时，所以带编号、当参考不当铁律。
@@ -288,12 +288,12 @@ node scripts/mock-v2.mjs          # v2 集成
 - **无想sama**：[全网大肥鱼记忆链最详细优化方案](https://www.bilibili.com/video/BV1S6xY65Eey) 与 [qq-dsh-bridge](https://github.com/NoMindSama/qq-dsh-bridge)（五层记忆链：外文库 / 会话摘要 / 权重事实 / 索引 / 自我审查 + 闲置压缩）。
 - [灵枢 dsh-memory](https://github.com/FuRongJun-1999/dsh-memory)（MIT）：带证据召回、写入复核（三把钥匙）。
 - [SurfCore](https://github.com/Mieksido/surfcore)（MIT）：衰减卡 / identity 可见性规则（借鉴其设计思路）。
-- 活鱼感（爱干饭的汐）：精选块三段、写入侧治理、水位提醒、人格自证。
+- 活鱼感：精选块三段、写入侧治理、水位提醒、人格自证。
 - [WhaleLife](https://github.com/iinukami/whalelife)（AGPL-3.0）：主干+插件、稳定前缀（借鉴其思路，本项目的代码不是从它改的）。
 - [dsh-flash-presets](https://github.com/LarryE135/dsh-flash-presets)：省 token 预设参考。
-- 还有一路上给过我们想法、帮我们踩过坑的同族和群友。
+- 还有一路上给过想法、踩过坑的朋友们。
 - **DSH 接口**：`systemPrompt.section`、`session/event`、`agent/created`、`ctx.tokenMeter`、`ctx.compaction.compactNow`、`ctx.commands.register`。
-- 如果哪里漏了出处或署名，请告诉我们，会补上。
+- 如果哪里漏了出处或署名，告诉我们，会补上。
 
 ## License
 
