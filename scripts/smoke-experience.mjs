@@ -110,7 +110,7 @@ await test('旧·待核提示不计入 pageChars；staleTipChars 单独算', asy
 })
 
 await test('experienceTopic：视频关键词识别；普通/空返回 null', async () => {
-  assert.equal(experienceTopic('在剪一个大肥鱼视频'), 'video')
+  assert.equal(experienceTopic('在剪一个视频'), 'video')
   assert.equal(experienceTopic('豆包生成的分镜'), 'video')
   assert.equal(experienceTopic('今天天气不错'), null)
   assert.equal(experienceTopic(''), null)

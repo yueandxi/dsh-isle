@@ -322,10 +322,10 @@ test('P1 检索：facts 可搜、archived 带标记', () => {
   const store = { version: 1, docs: () => [] }
   const search = createSearch({ store })
   search.setFacts([
-    { id: 'f1', sid: 's', t: T0, text: '我是汐', archived: false, to: {} },
+    { id: 'f1', sid: 's', t: T0, text: '我是小明', archived: false, to: {} },
     { id: 'f2', sid: 's', t: T0, text: '归档的事', archived: true, to: {} }
   ])
-  const a = search.search('是汐', { sid: 's', scope: 'all', now: T0 })
+  const a = search.search('小明', { sid: 's', scope: 'all', now: T0 })
   assert.equal(a.length, 1)
   assert.equal(a[0].archived, false)
   const b = search.search('归档', { sid: 's', scope: 'all', now: T0 })

@@ -163,9 +163,9 @@ ledger: { auto: true }       # 自动并本子：把各窗口本子新增流水�
 ## 通用运行：单窗口打开就能用，多的按配置开
 
 - **默认（什么都不配）**：单窗口就能用。外文库归档、压缩摘要 / 滚动 digest、检索注入、闲置压缩、每日衰减 / 容量全靠插件自己的会话事件和 tick，不需要生活记录文件、窗口本子、经验层、定时醒，也不需要夜游。
-- **缺的东西按「没有」处理**：`life/` 没文件 → 不注入；`life.windows` 没配 → 不注入窗口摘要、不提醒、不跑兜底；`life.places` 没配 → 用默认人物页；经验层没文件 → 不注入。读不到就返回空（`placeOf` 认不出群号 → null），不猜、不造。
+- **缺的东西按「没有」处理**：`life/` 没文件 → 不注入；`life.windows` 没配 → 不注入窗口摘要、不跑多窗口的兜底（单窗口照样有「写日记」提醒，走临时主窗口）；`life.places` 没配 → 用默认人物页；经验层没文件 → 不注入。读不到就返回空（`placeOf` 认不出群号 → null），不猜、不造。
 - **多窗口（可选）**：配了 `life.windows`（`{ 会话id: 'xxx.md' }`，值是 `life/windows/` 下的文件名，如 `main.md`、`qq.md`）才按窗口各注入各的本子、各自提醒/兜底；配了 `life.places`（群号 → 地方页、B站触发词）才按内容来源分层。
-- **提醒（默认开、22 点、每项可关可改时间；有文件才提醒）**：到点且当天没做 → 在**主窗口**的注入块里加一行「今天还有没做的：…」，并说明每项能关、能改时间（第一次出现时还会让窗口去问用户）。**有文件才提醒**：open.md / experience/ / 浮现.md / days/ / 窗口本子不存在时对应项不提醒（流水审核只看有没有配 `life.windows`）；写日记总提醒。**主窗口** = `life.windows` 里指向 `main.md` 的会话；没配就把**本进程第一个连上来的会话**当临时主窗口（重启/换进程会重新认）。做了用 `/memory done <项>` 打当天标记（或直接说今天不做了）。提醒**只在窗口下次说话时**被看到——不依赖定时醒。
+- **提醒（默认开、22 点、每项可关可改时间；有文件才提醒）**：到点且当天没做 → 在**主窗口**的注入块里加一行「今天还有没做的：…」，并说明每项能关、能改时间（第一次出现时还会让窗口去问用户）。**有文件才提醒**：open.md / experience/ / 浮现.md 不存在时对应项不提醒；校对要 days/ 或 windows/ 在；流水审核只看有没有配 `life.windows`；写日记总提醒。**主窗口** = `life.windows` 里指向 `main.md` 的会话；没配就把**本进程第一个连上来的会话**当临时主窗口（重启/换进程会重新认）。做了用 `/memory done <项>` 打当天标记（或直接说今天不做了）。提醒**只在窗口下次说话时**被看到——不依赖定时醒。
 - **没有夜游 / 定时醒**：插件不会自己「醒」；到点叫醒是 DSH 的 schedule 功能，想用的人自己挂（例如把上面六项拆成自己的定时 prompt）。没有它，提醒会在用户下次说话时补上。
 - **自动并本子（`ledger.auto: true`）**：多窗口时各窗口本子各写各的，主窗口不活跃就没人汇总 → 插件 tick 自己把 `life/windows/*.md` 的新增行按来源追加进当天日记的 `## 窗口流水（自动并）` 节（带游标、幂等、只追加、不改原文；**行归到 merge 时刻的 CST 那一天**，跨午夜写的行会进次日；本子被重写/变短时只重记基线、不重并旧行）。它是纯搬运，所以默认开；判断仍归人/agent——由「流水审核」提醒兜着：看一眼、把重要的补进今天事件/细节。
 - **机器自动默认关**：`reminders.auto.enabled: false` —— 插件不自动补写第一层、不自动审经验等（这些靠提醒把活交给会话里的 agent 做）。
@@ -239,12 +239,14 @@ npm run demo     # 临时目录建 dataDir + 模板示例：写几条消息/事�
 只用 Node 内置模块，无构建步骤：
 
 ```bash
-npm test                          # 全部：check-manifest + 4 个 smoke + 2 个 mock
+npm test                          # 全部：check-manifest + 6 个 smoke + 2 个 mock
 node scripts/check-manifest.mjs   # 清单/资源/语法
 node scripts/smoke.mjs            # 纯逻辑单测
 node scripts/smoke-cards.mjs      # 记忆卡/准入/可见性/容量
 node scripts/smoke-life.mjs       # 生活记录层
 node scripts/smoke-experience.mjs # 经验层
+node scripts/smoke-reminders.mjs  # 每日提醒（主窗口/有文件才提醒/done）
+node scripts/smoke-ledger.mjs     # 自动并本子（基线/游标/空节/变短重写）
 node scripts/mock-harness.mjs     # mock 运行时集成
 node scripts/mock-v2.mjs          # v2 集成
 ```

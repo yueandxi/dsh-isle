@@ -42,8 +42,8 @@
   },
   "scripts": {
     "demo": "node scripts/demo.mjs",
-    "test": "node scripts/check-manifest.mjs && node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-experience.mjs && node scripts/mock-harness.mjs && node scripts/mock-v2.mjs",
-    "test:smoke": "node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-experience.mjs",
+    "test": "node scripts/check-manifest.mjs && node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-reminders.mjs && node scripts/smoke-ledger.mjs && node scripts/smoke-experience.mjs && node scripts/mock-harness.mjs && node scripts/mock-v2.mjs",
+    "test:smoke": "node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-reminders.mjs && node scripts/smoke-ledger.mjs && node scripts/smoke-experience.mjs",
     "test:mock": "node scripts/mock-harness.mjs && node scripts/mock-v2.mjs"
   },
   "license": "MIT"

@@ -101,7 +101,7 @@ test('单窗口（没配 windows）不并；ledger.auto=false 不并', () => {
   assert.ok(!fs.existsSync(diary))
 })
 
-test('文件变短（被清空/重写）记基线，不重复并旧行', () => {
+test('文件变短/被重写：从头读但按行去重——旧行不重复、新行不丢', () => {
   const { dataDir, cfg, now, diary } = setup('e')
   const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
   fs.writeFileSync(wf, '')
@@ -109,13 +109,35 @@ test('文件变短（被清空/重写）记基线，不重复并旧行', () => {
   l.merge()
   fs.appendFileSync(wf, '- 第一段\n')
   assert.equal(l.merge().merged, 1)
-  fs.writeFileSync(wf, '- 新\n') // 变短 → 记基线，不重并
-  assert.equal(l.merge().merged, 0)
-  const txt = fs.readFileSync(diary, 'utf8')
-  assert.ok(!txt.includes('- [qq.md] - 新'))
+  fs.writeFileSync(wf, '- 新\n') // 变短重写
+  assert.equal(l.merge().merged, 1) // 新行并进来
+  let txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(txt.includes('- [qq.md] - 新'))
+  assert.equal(txt.split('- [qq.md] - 第一段').length - 1, 1, '旧行不重复')
   fs.appendFileSync(wf, '- 新后面\n')
   assert.equal(l.merge().merged, 1)
   assert.ok(fs.readFileSync(diary, 'utf8').includes('- [qq.md] - 新后面'))
+  // 被清空：清掉基线；再写新行照并
+  fs.writeFileSync(wf, '')
+  l.merge()
+  fs.appendFileSync(wf, '- 清空后\n')
+  assert.equal(l.merge().merged, 1)
+  txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(txt.includes('- [qq.md] - 清空后'))
+})
+
+test('标题在文件末尾且没有换行时也能正着插进去', () => {
+  const { dataDir, cfg, now, diary } = setup('f')
+  fs.writeFileSync(diary, '# 2026-12-23\n\n## ' + LEDGER_SECTION)
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '')
+  createLedger({ dataDir, config: cfg, now }).merge()
+  fs.appendFileSync(wf, '- 一行\n')
+  createLedger({ dataDir, config: cfg, now }).merge()
+  const txt = fs.readFileSync(diary, 'utf8')
+  const h = txt.indexOf('## ' + LEDGER_SECTION)
+  const a = txt.indexOf('- [qq.md] - 一行')
+  assert.ok(h >= 0 && a > h, '行应在标题之后')
 })
 
 console.log('-'.repeat(60))
