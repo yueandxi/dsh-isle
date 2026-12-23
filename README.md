@@ -57,6 +57,20 @@ DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH
 
 > 当前没有客户端 UI，只有 Host 侧逻辑；插件管理页的标题、描述、图标来自 `locale/` 与 `icon.svg`。
 
+## 试用 / 快速上手（5 分钟）
+
+1. **装**：DSH 的 **Plugins** 页 → **Add plugin** → 选这个目录（或命令行 `dsh plugin --profile desktop add "<目录>"`）。装完热应用，不用重启。数据默认落在 `~/.dsh/memory-chain`（或用 `dataDir` 改）。
+2. **看有没有生效**：在会话里输入 `/memory status` —— 应看到数据目录、当前会话、原文库/事实统计。再发一句「我叫小林，我喜欢喝茶，记住这点」→ 下一轮注入（系统提示的「记忆链（本地插件维护）」段）里能看到相关原文；`/memory search 茶` 能把原文搜出来。默认不配任何东西就能这样用。
+3. **默认会跑的东西**：原文归档、摘要（压缩检查点 / 滚动 digest）、检索注入、闲置压缩、每日衰减、每日提醒（第一次在主窗口注入里会看到「每日提醒已开启」，六项 22 点，有文件才提醒）。
+4. **可选——生活记录（书）**：想要「日记 / 经验 / 浮现 / 进行中核对」这类提醒，先把模板复制过去：
+   ```bash
+   cp -r examples/life-template <dataDir>/life
+   ```
+   把 `<dataDir>/life/people/owner.md` 改成你的主人（或 `life.person` 填你的名字）；`state.json` 的 `flags.lifeInjection: true` 是总开关。
+5. **调提醒**：`/memory remind` 列出每项开关/时间/频率/上次；`/memory remind diary hour=21`、`/memory remind experience every=7`、`/memory remind open off`、`reset` 恢复默认。`/memory done 校对` 标今天做过（提醒里显示的就是这些项名：ledger / diary / qingxing / proofread / experience / open）。提醒只在窗口**下次说话时**看得到，不依赖定时醒。
+6. **多窗口 / 自动并本子（可选）**：在 `cordis.patch.yml` 里给 `life.windows` 配 `{ 会话id: 'qq.md', 会话id2: 'main.md' }` → 各窗口注入自己的本子；插件 tick 会把各本子的**新增行**自动并进当天日记 `## 窗口流水（自动并）`（首次见到已有本子只记基线，不并历史）。单窗口不配就没有这一步。
+7. **全部命令**：`/memory help`（清单见下）。**不装也能看一遍**：`node scripts/demo.mjs`；自测：`npm test`。
+
 ## 示例「生活记录」模板
 
 `examples/life-template/` 是一份能直接用的骨架（封面 / 自己 / 目录 / 进行中 / 读档 / 人物页 / 窗口本子 / 日记示例 / 经验层）。
