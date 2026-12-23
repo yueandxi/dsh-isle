@@ -67,7 +67,7 @@ DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH
    cp -r examples/life-template <dataDir>/life
    ```
    把 `<dataDir>/life/people/owner.md` 改成你的主人（或 `life.person` 填你的名字）；`state.json` 的 `flags.lifeInjection: true` 是总开关。
-5. **调提醒**：`/memory remind` 列出每项开关/时间/频率/上次；`/memory remind diary hour=21`、`/memory remind experience every=7`、`/memory remind open off`、`reset` 恢复默认。`/memory done 校对` 标今天做过（提醒里显示的就是这些项名：ledger / diary / qingxing / proofread / experience / open）。提醒只在窗口**下次说话时**看得到，不依赖定时醒。
+5. **调提醒**：`/memory remind` 列出每项开关/时间/频率/上次；`/memory remind diary hour=21`、`/memory remind experience every=7`、`/memory remind open off`、`reset` 恢复默认。`/memory done proofread` 标今天做过（项名用英文 key：ledger / diary / qingxing / proofread / experience / open）（提醒里显示的就是这些项名：ledger / diary / qingxing / proofread / experience / open）。提醒只在窗口**下次说话时**看得到，不依赖定时醒。
 6. **多窗口 / 自动并本子（可选）**：在 `cordis.patch.yml` 里给 `life.windows` 配 `{ 会话id: 'qq.md', 会话id2: 'main.md' }` → 各窗口注入自己的本子；插件 tick 会把各本子的**新增行**自动并进当天日记 `## 窗口流水（自动并）`（首次见到已有本子只记基线，不并历史）。单窗口不配就没有这一步。
 7. **全部命令**：`/memory help`（清单见下）。**不装也能看一遍**：`node scripts/demo.mjs`；自测：`npm test`。
 
@@ -202,7 +202,7 @@ ledger: { auto: true }       # 自动并本子：把各窗口本子新增流水�
 - **多窗口（可选）**：配了 `life.windows`（`{ 会话id: 'xxx.md' }`，值是 `life/windows/` 下的文件名，如 `main.md`、`qq.md`）才按窗口各注入各的本子、各自提醒/兜底；配了 `life.places`（群号 → 地方页、B站触发词）才按内容来源分层。
 - **提醒（默认开、22 点、每项可关可改时间；有文件才提醒）**：到点且当天没做 → 在**主窗口**的注入块里加一行「今天还有没做的：…」，并说明每项能关、能改时间（第一次出现时还会让窗口去问用户）。**有文件才提醒**：open.md / experience/ / 浮现.md 不存在时对应项不提醒；校对要 days/ 或 windows/ 在；流水审核只看有没有配 `life.windows`；写日记总提醒。**主窗口** = `life.windows` 里指向 `main.md` 的会话；没配就把**本进程第一个连上来的会话**当临时主窗口（重启/换进程会重新认）。做了用 `/memory done <项>` 打当天标记（按会话分开记；`window:'all'` 时各窗口互不影响）。改时间/开关/频率用 `/memory remind <项> hour=N | every=N | on | off | reset`（存 overrides，不改配置）。提醒**只在窗口下次说话时**被看到——不依赖定时醒。
 - **没有夜游 / 定时醒**：插件不会自己「醒」；到点叫醒是 DSH 的 schedule 功能，想用的人自己挂（例如把上面六项拆成自己的定时 prompt）。没有它，提醒会在用户下次说话时补上。
-- **自动并本子（`ledger.auto: true`）**：多窗口时各窗口本子各写各的，主窗口不活跃就没人汇总 → 插件 tick 自己把 `life/windows/*.md` 的新增行按来源追加进当天日记的 `## 窗口流水（自动并）` 节（带游标、幂等、只追加、不改原文；**行归到 merge 时刻的 CST 那一天**，跨午夜写的行会进次日；本子被重写/变短时只重记基线、不重并旧行）。它是纯搬运，所以默认开；判断仍归人/agent——由「流水审核」提醒兜着：看一眼、把重要的补进今天事件/细节。
+- **自动并本子（`ledger.auto: true`）**：多窗口时各窗口本子各写各的，主窗口不活跃就没人汇总 → 插件 tick 自己把 `life/windows/*.md` 的新增行按来源追加进当天日记的 `## 窗口流水（自动并）` 节（带游标、幂等、只追加、不改原文；**行归到 merge 时刻的 CST 那一天**，跨午夜写的行会进次日；本子被清空/变短/重写（前缀指纹对不上）时从头读，只跳过该节里已有过的同文行、不重复旧行（正常追加里的重复行照并））。它是纯搬运，所以默认开；判断仍归人/agent——由「流水审核」提醒兜着：看一眼、把重要的补进今天事件/细节。
 - **机器自动默认关**：`reminders.auto.enabled: false` —— 插件不自动补写第一层、不自动审经验等（这些靠提醒把活交给会话里的 agent 做）。
 
 ## 生活记录的「近日」怎么衰减
@@ -227,6 +227,9 @@ ledger: { auto: true }       # 自动并本子：把各窗口本子新增流水�
 | `/memory forget <factId>` | 归档一条事实（不物理删除） |
 | `/memory prune [--dry-run]` | 清理超出保留期的外文库分片（需 `eventsRetentionMonths > 0`；为 0 时保留全部原文） |
 | `/memory export [--cards]` | 导出记忆库为 JSON |
+| `/memory done <项>` | 标今天这条每日提醒做过了（项名：ledger / diary / qingxing / proofread / experience / open） |
+| `/memory remind` | 列出每日提醒的开关/时间/频率/上次 |
+| `/memory remind <项> [hour=N\|every=N\|on\|off\|reset]` | 改提醒设置（存 `reminders.json` 的 overrides，不改配置） |
 
 输出示例见 [docs/demo-output.md](docs/demo-output.md)。
 

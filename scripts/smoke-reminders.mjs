@@ -163,6 +163,18 @@ test('/memory remind 改设置：overrides 生效（时间/开关/频率/恢复�
   assert.equal(r.setRemind('nope', { hour: 1 }).ok, false)
 })
 
+test('默认 main 模式下：非主窗口 /memory done 也记在主窗口名下（主窗口不再提醒）', () => {
+  const dir = path.join(TMP, 'maindone')
+  const { config } = loadConfig({ dataDir: dir })
+  const r = createReminders({ dataDir: dir, config, now: NIGHT_2330 })
+  r.bindSession('s-main')
+  r.notice('s-main')
+  assert.match(r.notice('s-main'), /- 写日记：/)
+  const m = r.markDone('diary', 's-other')
+  assert.equal(m.ok, true)
+  assert.doesNotMatch(r.notice('s-main'), /- 写日记：/)
+})
+
 test('canWrite=false（只读）时不写、不欢迎、不改', () => {
   const dir = path.join(TMP, 'ro')
   const { config } = loadConfig({ dataDir: dir })

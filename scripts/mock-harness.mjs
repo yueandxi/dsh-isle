@@ -277,6 +277,24 @@ await test('/memory 命令：status / add / search / export', async () => {
 
   const help = await handler({ agent: h.agent, rawInput: 'nope' })
   assert.equal(help.kind, 'error')
+
+  // /memory remind：列表、改时间、非法参数、reset 不能混搭
+  const rl = await handler({ agent: h.agent, rawInput: 'remind' })
+  assert.equal(rl.kind, 'success')
+  assert.match(rl.text, /diary（写日记）/)
+  const rh = await handler({ agent: h.agent, rawInput: 'remind diary hour=21' })
+  assert.equal(rh.kind, 'success')
+  assert.match(rh.text, /21 点/)
+  const rbad = await handler({ agent: h.agent, rawInput: 'remind diary hour=24' })
+  assert.equal(rbad.kind, 'error')
+  const rmix = await handler({ agent: h.agent, rawInput: 'remind diary reset hour=99' })
+  assert.equal(rmix.kind, 'error')
+  const rno = await handler({ agent: h.agent, rawInput: 'remind nope hour=1' })
+  assert.equal(rno.kind, 'error')
+  const rreset = await handler({ agent: h.agent, rawInput: 'remind diary reset' })
+  assert.equal(rreset.kind, 'success')
+  const rl2 = await handler({ agent: h.agent, rawInput: 'remind diary' })
+  assert.match(rl2.text, /22 点/)
   runtime.dispose()
 })
 

@@ -140,6 +140,49 @@ test('标题在文件末尾且没有换行时也能正着插进去', () => {
   assert.ok(h >= 0 && a > h, '行应在标题之后')
 })
 
+test('空文件后写长行：从 0 读，不截断', () => {
+  const { dataDir, cfg, now, diary } = setup('g')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '- 旧的\n')
+  const l = createLedger({ dataDir, config: cfg, now })
+  l.merge() // 基线
+  fs.appendFileSync(wf, '- 先并一行\n')
+  assert.equal(l.merge().merged, 1)
+  fs.writeFileSync(wf, '') // 清空
+  assert.equal(l.merge().merged, 0)
+  fs.appendFileSync(wf, '- 清空后这一行很长很长\n')
+  assert.equal(l.merge().merged, 1)
+  const txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(txt.includes('- [qq.md] - 清空后这一行很长很长'), '长行应完整并出')
+})
+
+test('等长/更长重写（前缀指纹对不上）→ 从头读，不截断新内容', () => {
+  const { dataDir, cfg, now, diary } = setup('h')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '- 第一段\n')
+  const l = createLedger({ dataDir, config: cfg, now })
+  l.merge() // 基线
+  fs.appendFileSync(wf, '- 旧行\n')
+  assert.equal(l.merge().merged, 1)
+  fs.writeFileSync(wf, '- 完全不同的新内容\n') // 更长（不短）
+  assert.equal(l.merge().merged, 1)
+  const txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(txt.includes('- [qq.md] - 完全不同的新内容'), '整行应在，不能从中间截')
+  assert.equal(txt.split('- [qq.md] - 旧行').length - 1, 1, '旧行不重复')
+})
+
+test('正常追加里的重复行照并（不去重）', () => {
+  const { dataDir, cfg, now, diary } = setup('i')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '')
+  const l = createLedger({ dataDir, config: cfg, now })
+  l.merge()
+  fs.appendFileSync(wf, '- 嗯\n- 嗯\n')
+  assert.equal(l.merge().merged, 2)
+  const txt = fs.readFileSync(diary, 'utf8')
+  assert.equal(txt.split('- [qq.md] - 嗯').length - 1, 2)
+})
+
 console.log('-'.repeat(60))
 if (failures.length) {
   for (const f of failures) console.error('[FAIL] ' + f.name + '\n' + (f.error?.stack ?? f.error))
