@@ -1,5 +1,5 @@
 /**
- * 自动并本子单测：基线（不并历史）、游标增量、按天、幂等、没窗口不并、auto 关。
+ * 自动并本子单测：基线（不并历史）、游标增量、按天、幂等、没窗口不并、auto 关、空节位置、变短记基线。
  * 运行：node scripts/smoke-ledger.mjs
  */
 import assert from 'node:assert/strict'
@@ -72,6 +72,20 @@ test('已有日记（含第一层）时插入到窗口流水节，不动别的�
   assert.ok(txt.includes('- [qq.md] - 群里一句'))
 })
 
+test('空节（节后紧跟下一节）时新行插在该节里，不跑到文件末尾', () => {
+  const { dataDir, cfg, now, diary } = setup('c2')
+  fs.writeFileSync(diary, '# 2026-12-23\n\n## ' + LEDGER_SECTION + '\n## 细节\n\n- 别的\n')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '')
+  createLedger({ dataDir, config: cfg, now }).merge()
+  fs.appendFileSync(wf, '- 新行\n')
+  createLedger({ dataDir, config: cfg, now }).merge()
+  const txt = fs.readFileSync(diary, 'utf8')
+  const a = txt.indexOf('- [qq.md] - 新行')
+  const b = txt.indexOf('## 细节')
+  assert.ok(a >= 0 && b >= 0 && a < b, '应插在窗口流水节内、细节节之前')
+})
+
 test('单窗口（没配 windows）不并；ledger.auto=false 不并', () => {
   const d1 = path.join(TMP, 'd1'); fs.mkdirSync(d1, { recursive: true })
   const c1 = loadConfig({}).config
@@ -87,16 +101,21 @@ test('单窗口（没配 windows）不并；ledger.auto=false 不并', () => {
   assert.ok(!fs.existsSync(diary))
 })
 
-test('文件变短（被清空/重写）从头再并', () => {
-  const { dataDir, cfg, now } = setup('e')
+test('文件变短（被清空/重写）记基线，不重复并旧行', () => {
+  const { dataDir, cfg, now, diary } = setup('e')
   const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
   fs.writeFileSync(wf, '')
   const l = createLedger({ dataDir, config: cfg, now })
   l.merge()
   fs.appendFileSync(wf, '- 第一段\n')
   assert.equal(l.merge().merged, 1)
-  fs.writeFileSync(wf, '- 新\n')
+  fs.writeFileSync(wf, '- 新\n') // 变短 → 记基线，不重并
+  assert.equal(l.merge().merged, 0)
+  const txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(!txt.includes('- [qq.md] - 新'))
+  fs.appendFileSync(wf, '- 新后面\n')
   assert.equal(l.merge().merged, 1)
+  assert.ok(fs.readFileSync(diary, 'utf8').includes('- [qq.md] - 新后面'))
 })
 
 console.log('-'.repeat(60))

@@ -1,7 +1,9 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
-const dataDir = process.argv[2] || 'D:/dsh-data/memory-chain'
+// 默认数据目录：~/.dsh/memory-chain（或命令行第一个参数）
+const dataDir = process.argv[2] || path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'memory-chain')
 const queries = process.argv.slice(3).length ? process.argv.slice(3) : ['记忆', '备份', '人格']
 
 function readJsonl(p) {

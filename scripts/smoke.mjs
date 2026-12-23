@@ -293,8 +293,8 @@ test('P1 取代：identity 不被近似句吞', () => {
   const { config } = loadConfig({})
   config.facts = { ...(config.facts ?? {}), maxPerSession: 200 }
   const facts = createFacts({ dir: TMP, config, now })
-  facts.addFact('p1-id', { tag: 'identity', text: '我是汐' })
-  const r = facts.addFact('p1-id', { tag: 'identity', text: '我是汐啊' })
+  facts.addFact('p1-id', { tag: 'identity', text: '我叫小明' })
+  const r = facts.addFact('p1-id', { tag: 'identity', text: '我叫小明啊' })
   assert.deepEqual(r.superseded, [])
   assert.equal(facts.top('p1-id', { max: 10 }).length, 2)
 })
@@ -303,8 +303,8 @@ test('P1 取代：同主题新句取代旧句（旧的可查）', () => {
   const { config } = loadConfig({})
   config.facts = { ...(config.facts ?? {}), maxPerSession: 200 }
   const facts = createFacts({ dir: TMP, config, now })
-  facts.addFact('p1-sup', { tag: 'preference', text: '我住在鱼窝' })
-  const r = facts.addFact('p1-sup', { tag: 'preference', text: '我住在鱼窝附近' })
+  facts.addFact('p1-sup', { tag: 'preference', text: '我住在某城' })
+  const r = facts.addFact('p1-sup', { tag: 'preference', text: '我住在某城附近' })
   assert.equal(r.superseded.length, 1)
   assert.equal(facts.top('p1-sup', { max: 10 }).length, 1)
   assert.equal(facts.archived('p1-sup', { max: 10 }).length, 1)
@@ -314,7 +314,7 @@ test('P1 保底：identity 显式 importance 不能低于 65', () => {
   const { config } = loadConfig({})
   config.facts = { ...(config.facts ?? {}), maxPerSession: 200 }
   const facts = createFacts({ dir: TMP, config, now })
-  const r = facts.addFact('p1-imp', { tag: 'identity', text: '我叫汐', importance: 10 })
+  const r = facts.addFact('p1-imp', { tag: 'identity', text: '我叫小明', importance: 10 })
   assert.equal(r.fact.importance, 65)
 })
 

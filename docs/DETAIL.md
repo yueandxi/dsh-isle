@@ -38,7 +38,7 @@
 
 ## 生活记录（life）
 
-`<dataDir>/life/` 下的书按预算注入系统提示词（10 层：封面 / 自己 / 目录 / 当前人物 / 决定 / 拒绝账 / 进行中 / 运行提示 / 大事记 / 近日）。`state.json` 的 `flags.lifeInjection` 是总开关；`people/<life.person>.md` 对应当前人物（默认 `owner`）。插件**只读不写**。`examples/life-template/` 是可直接复制的骨架。
+`<dataDir>/life/` 下的书按预算注入系统提示词（10 层：封面 / 自己 / 目录 / 当前人物 / 决定 / 拒绝账 / 进行中 / 运行提示 / 大事记 / 近日）。`state.json` 的 `flags.lifeInjection` 是总开关；`people/<life.person>.md` 对应当前人物（默认 `owner`）。插件只读不写（例外：`ledger.auto` 自动往 `days/` 的 `## 窗口流水（自动并）` 节追加行）。`examples/life-template/` 是可直接复制的骨架。
 
 ## 经验层（experience）
 

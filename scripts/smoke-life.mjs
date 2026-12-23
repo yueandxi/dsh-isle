@@ -179,7 +179,7 @@ await test('人物按档位衰减：陌生人 1 天、认识 30 天、熟人 90 
     `- 熟人丙 · 熟人 · 最近 ${md(91)}`,
     `- 熟人丁 · 熟人 · 最近 ${md(10)}`,
     `- 朋友戊 · 朋友 · 最近 ${md(400)}`,
-    `- 雪月（主人）· 根 · 最近 ${md(400)}`,
+    `- 主人（owner）· 根 · 最近 ${md(400)}`,
     `- 没写日期的 · 认识`,
   ].join('\n') + '\n')
   const life = readLife({ dir, person: 'people' })
@@ -189,7 +189,7 @@ await test('人物按档位衰减：陌生人 1 天、认识 30 天、熟人 90 
   assert.doesNotMatch(p.body, /熟人丙/)
   assert.match(p.body, /熟人丁/)
   assert.match(p.body, /朋友戊/)
-  assert.match(p.body, /雪月/)
+  assert.match(p.body, /主人|owner/)
   assert.match(p.body, /没写日期的/)
 })
 
@@ -499,8 +499,8 @@ await test('lifeBlock 标题计入总闸，不超 life.totalChars', async () => 
 
 await test('placeOf：群号→地方页 和 b站触发词 都从配置来（默认空）', async () => {
   assert.equal(placeOf('【QQ 新消息】[群「x」 123] hi', {}), null)
-  assert.equal(placeOf('[群「重开部」 956298039] 你好', { groups: { '956298039': 'qq-重开部' } }), 'qq-重开部')
-  assert.equal(placeOf('[群「十咫群」 527124347] 在吗', { groups: { '527124347': 'qq-十咫群' } }), 'qq-十咫群')
+  assert.equal(placeOf('[群「测试群A」 111111] 你好', { groups: { '111111': '群A' } }), '群A')
+  assert.equal(placeOf('[群「测试群B」 222222] 在吗', { groups: { '222222': '群B' } }), '群B')
   assert.equal(placeOf('bili-watch.cjs 跑一下', { biliTriggers: ['bili-watch.cjs'] }), 'b站评论区')
   assert.equal(placeOf('普通消息'), null)
 })
