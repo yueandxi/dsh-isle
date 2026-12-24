@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.2 — 2026-12-24（经验层按需摘要 / days-raw / ledger 修复）
+
+- **经验层三层**：`core.md` + `INDEX.md` 常驻注入 → `pages/<类>.md` 按需摘要页（一行一条短号+摘要，按最近消息主题关键词注入该类）→ 分类文件原文（按短号 grep）；`experienceTopic` 从只认 video 扩到 7 类（video/talk/work/memory/social/errors/tools）。
+- 模板 `examples/life-template/experience/` 补 `pages/work.md` 示例与三层说明；`docs/DETAIL.md`、`README.md` 同步。
+- 编号约定：类字母+类内序号（K/W/V/S/T/M/R，≤3 字符）；`错×N`（≥2 才标）= 这条的总错误数（写在原文层；注入层 core 只写短号，改了清零并记「改动」）。
+- 自动并本子改写到 `life/days-raw/YYYY-MM-DD.md`（原文按天）；`days/*.md` 留给手写总结（12-24）。
+- 号约定细节：`core.md` 只写短号、不带计数；只有「新错未核」才临时标 `（W·新错N）`，核对后去掉。条目底下 `**改动**：日期 | 谁 | 类型（理解错/过时/补充）| 改了什么`；改了清零（去重标题里的 `（错×N）`）。
+- **ledger（自动并本子）修复**：本子被重写/变短后从头读时，跨天去重（跳过所有 `days-raw/*.md` 里已有过的同文行，不再把整本历史灌进当天原文）；并过滤本子头注行（来源/规则/汇总/格式/写法…）。
+- `smoke-ledger` 补：跨天重写真 reread 用例、头注过滤用例（11→12 tests）；`smoke-experience` 补 7 类 `experienceTopic` 断言。
+- 模板 `examples/life-template/experience/` 补 `work.md` 与 `pages/work.md` 示例（pages 只放 core 没覆盖的摘要）。
+- 文档：`docs/DETAIL.md` 重写成给用户看的人话版（插件设置页）；原技术细节挪 `docs/REFERENCE.md`（给 AI / 开发者）；`locale/*.json` 描述同步人话；`README.md` 同步「跨天去重/头注过滤」「pages 别和 core 重复」「错×N=总错误数」。
+
 ## 1.1.1 — 2026-12-23
 
 - 提醒：`/memory done <项>` 按会话分开记（`window:'all'` 时互不影响）；临时主窗口改成进程级只认一次（热重载不重认）

@@ -20,7 +20,7 @@ function ok(condition, message) {
 
 const pkg = JSON.parse(read('package.json'))
 ok(pkg.name === 'dsh-isle', 'package name')
-ok(pkg.version === '1.1.1', 'package version')
+ok(pkg.version === '1.1.2', 'package version')
 ok(pkg.type === 'module', 'package type must be module')
 ok(pkg.main === 'index.js', 'main entry')
 ok(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch')

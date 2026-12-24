@@ -68,7 +68,7 @@ DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH
    ```
    把 `<dataDir>/life/people/owner.md` 改成你的主人（或 `life.person` 填你的名字）；`state.json` 的 `flags.lifeInjection: true` 是总开关。
 5. **调提醒**：`/memory remind` 列出每项开关/时间/频率/上次；`/memory remind diary hour=21`、`/memory remind experience every=7`、`/memory remind open off`、`reset` 恢复默认。`/memory done proofread` 标今天做过（项名用英文 key：ledger / diary / qingxing / proofread / experience / open）（提醒里显示的就是这些项名：ledger / diary / qingxing / proofread / experience / open）。提醒只在窗口**下次说话时**看得到，不依赖定时醒。
-6. **多窗口 / 自动并本子（可选）**：在 `cordis.patch.yml` 里给 `life.windows` 配 `{ 会话id: 'qq.md', 会话id2: 'main.md' }` → 各窗口注入自己的本子；插件 tick 会把各本子的**新增行**自动并进当天日记 `## 窗口流水（自动并）`（首次见到已有本子只记基线，不并历史）。单窗口不配就没有这一步。
+6. **多窗口 / 自动并本子（可选）**：在 `cordis.patch.yml` 里给 `life.windows` 配 `{ 会话id: 'qq.md', 会话id2: 'main.md' }` → 各窗口注入自己的本子；插件 tick 会把各本子的**新增行**自动并进当天原文 `days-raw/YYYY-MM-DD.md` 的 `## 窗口流水（自动并）` 节（首次见到已有本子只记基线，不并历史）。单窗口不配就没有这一步。
 7. **全部命令**：`/memory help`（清单见下）。**不装也能看一遍**：`node scripts/demo.mjs`；自测：`npm test`。
 
 ## 怎么用 / 怎么维护
@@ -78,13 +78,13 @@ DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH
 - **记**：在对话里把话说明白就行——偏好、决定、人名/关系、约定，或直接说「记下来」。插件自动做三件事：归档原文（`events/`）、把压缩检查点的摘要和滚动 digest 收进 `summaries/`、把相关原文按检索注入下一轮。
 - **查**：`/memory search <关键词>` 搜外文库原文；`/memory status` 看数据目录/统计/最近摘要；`/memory facts` 看当前会话常驻事实；`/memory archive` 回看忘了/归档的卡；`/memory export` 导出整库。
 - **手动加**：`/memory add <文本>` 加一条常驻事实；`/memory promote <docId>` 把一条原文晋升为常驻事实；`/memory forget <factId>` 归档（不删记录）。
-- **写生活记录（可选）**：「书」（`life/` 下的封面/自己/目录/人物/决定/拒绝账/进行中/大事记/近日/日记）由**你或你的 agent**写，插件只读（唯一例外：自动并本子写 `days/` 的 `## 窗口流水（自动并）` 节）。不想写就不写，插件照样能跑。
-- **经验（可选，但要长期用就值得写）**：`life/experience/core.md` + `INDEX.md` 常驻注入，分类页（如 `work.md`）按需 grep；每条带 `E###` 编号，当参考不当铁律。模板里留了最小示例——**必要的几条自己的核心经验建议写上**（怎么说话 / 怎么做事），这是长期注入里最值钱的一部分；不用可 `life.experience.enabled: false`。
+- **写生活记录（可选）**：「书」（`life/` 下的封面/自己/目录/人物/决定/拒绝账/进行中/大事记/近日/日记）由**你或你的 agent**写，插件只读（唯一例外：自动并本子写 `days-raw/` 的 `## 窗口流水（自动并）` 节；`days/` 是手写总结）。不想写就不写，插件照样能跑。
+- **经验（可选，但要长期用就值得写）**：三层——`core.md` + `INDEX.md` 常驻注入；`pages/<类>.md` 按需摘要页（一行一条、按最近消息的主题关键词注入该类里核心没覆盖的摘要，别和 core 重复）；`work.md` 等分类文件是原文，拿不准按短号 grep。编号「类字母+序号」（K 说话 / W 做事 / V 视频 / S 社交 / T 工具 / M 记忆 / R 错误，≤3 字符）；`错×N`（≥2 才标）= 这条的总错误数（复发 +1；写在原文标题，注入层 core 只写短号、只在「新错未核」时才临时标；改了清零、条目底记「改动」）。**经验一多就别把原文都堆进注入**：core 放最常用摘要、pages 放各类摘要、原文留分类。模板里留了最小示例——**必要的几条自己的核心经验建议写上**（怎么说话 / 怎么做事）；不用可 `life.experience.enabled: false`。
 - **提醒**：`/memory remind` 列出每项开关/时间/频率/上次；`/memory remind <项> hour=N|every=N|on|off|reset` 改；`/memory done <项>` 标今天做过。提醒只在窗口**下次说话**时看到，不依赖定时醒。
 
 ### 怎么维护（日常 / 每周 / 出问题时）
 
-- **每日（由提醒驱动，没定时醒就下次说话时补上）**：写当天日记（`今天事件（第一层）` ≤200 字 + 细节）、校对（本子↔日记：记错/矛盾/漏汇总）、经验核对（默认每 7 天一次：删/合/过时、core 升降级、改前快照、改完记 `experience.journal.jsonl`）、进行中核对（`open.md` 哪条该删/标完成/过期）、浮现（挑一句旧话写 `浮现.md`）、流水审核（看自动并进来的窗口流水，把重要的补进今天事件）。
+- **每日（由提醒驱动，没定时醒就下次说话时补上）**：写当天日记（`今天事件（第一层）` ≤200 字 + 细节）、校对（本子↔日记：记错/矛盾/该留没留的感想）、经验核对（默认每 7 天一次：删/合/过时、core 升降级、改前快照、改完记 `experience.journal.jsonl`）、进行中核对（`open.md` 哪条该删/标完成/过期）、浮现（挑一句旧话写 `浮现.md`）、合本子/流水审核（自动并进 `days-raw/` 的原文；把想留的感想补进 `days/` 今天事件）。
 - **衰减（插件自动）**：事实卡清晰度阶梯（vivid→clear→fuzzy→trace→forgotten，每天最多退一档；被提到升一档；`initial` 与主人高重要度保底）——`/memory decay --dry-run` 预览；生活记录书：**近日 2+2**（近 2 天全文、前 2 天一行模糊、今天单独 `today` 层）、**大事记 30 天**（`★` 不自动过期，由人判断挪 `timeline-archive.md`）、**进行中 7 天**、**决定 30 天**、**人物按档位**（陌生人 1 天 / 认识 30 天 / 熟人 90 天；朋友·家人·根不衰减）、经验页页头「最后核对」超 30 天标「旧·待核」。
 - **容量**：`/memory status` 看容量水位（`capacity.warnRatio` 0.8 起提醒）；超 `maxActiveFacts`/`maxTotalFacts` 按权重从低到高归档；外文库**默认永久保留**（`eventsRetentionMonths: 0`）；`/memory prune --dry-run` 看会清什么（默认 0 不动）。
 - **自审**：`/memory review` 立即跑一次（衰减重算、近似合并、归档低权重、清悬空引用、报告落 `reviews/`）；闲置时也会自动跑（`review.onIdle`）。
@@ -101,7 +101,7 @@ cp -r examples/life-template <dataDir>/life
 ```
 
 - `state.json` 里的 `flags.lifeInjection: true` 是总开关，`defaultPerson` 要和 `people/<name>.md` 对上。
-- 其余都是普通 markdown，插件只读不写（唯一例外：`ledger.auto` 会自动往 `days/*.md` 的 `## 窗口流水（自动并）` 节追加行）——怎么写、写多少、要不要分窗口本子，全由你定。
+- 其余都是普通 markdown，插件只读不写（唯一例外：`ledger.auto` 会自动往 `days-raw/*.md` 的 `## 窗口流水（自动并）` 节追加行（原文；`days/*.md` 留给手写总结））——怎么写、写多少、要不要分窗口本子，全由你定。
 - 不想用可以关：`life.enabled: false`；经验层单独关：`life.experience.enabled: false`。
 
 ## 记忆卡
@@ -163,7 +163,7 @@ life:
   dir: ''                    # 默认 <dataDir>/life
   person: owner
   totalChars: 5900
-  experience: { enabled: true, totalChars: 2500, pageChars: 1000 }  # 经验层：常驻池（core+INDEX）+ 按需场景页小池（pages/<topic>.md，按最近消息判断；pageChars:0 关）
+  experience: { enabled: true, totalChars: 2500, pageChars: 1000 }  # 经验层：常驻池（core+INDEX）+ 按需摘要池（pages/<类>.md，按最近消息的主题判类：video/talk/work/memory/social/errors/tools；pageChars:0 关）
   places: { groups: {}, biliTriggers: [] }
   # 想起（浮现）：life/浮现.md 最后一行 `YYYY-MM-DD 文本`，≤2 天内注入一行「想起：…」（不写就没有）
   # 情绪书签：<dataDir>/moods.jsonl 一行 {"id":"m:…","mood":"开心"}；被检索回放时行内带「情绪：开心」        # 人物按来源分页：QQ 群号→地方页；B站评论触发词
@@ -183,14 +183,14 @@ reminders:                   # 每日提醒：在注入块里提醒主窗口该�
   window: main               # main（主窗口）| all（每个窗口都提醒）
   ask: true                  # 第一次在主窗口出现时先说一句「提醒已开，每项可关/可改时间」，让窗口去问用户
   items:                     # 每项单独开关 + 时间（0–23 点）+ 频率 everyDays（上次做完起算，默认 1）；默认开、22 点
-    ledger:     { enabled: true, hour: 22, everyDays: 1 }   # 流水审核：窗口流水已自动并进当天日记，看一眼补进今天事件
+    ledger:     { enabled: true, hour: 22, everyDays: 1 }   # 流水审核：窗口流水自动并进 days-raw/，看一眼把想留的补进 days/ 今天事件
     diary:      { enabled: true, hour: 22, everyDays: 1 }   # 写日记
     qingxing:   { enabled: true, hour: 22, everyDays: 1 }   # 浮现：挑一句旧话
     proofread:  { enabled: true, hour: 22, everyDays: 1 }   # 校对：本子 ↔ 日记
     experience: { enabled: true, hour: 22, everyDays: 7 }   # 经验核对（默认每 7 天）
     open:       { enabled: true, hour: 22, everyDays: 1 }   # 进行中核对
   auto: { enabled: false }   # 机器自动（插件自己补写/审）默认关
-ledger: { auto: true }       # 自动并本子：把各窗口本子新增流水按来源追加进当天日记「## 窗口流水（自动并）」（只搬运不判断；没配 windows 就不并）
+ledger: { auto: true }       # 自动并本子：把各窗口本子新增流水按来源追加进当天原文 days-raw/「## 窗口流水（自动并）」（只搬运不判断；没配 windows 就不并）
 ```
 
 非法值加载时直接报错（fail fast）；未知字段只告警。
@@ -202,7 +202,7 @@ ledger: { auto: true }       # 自动并本子：把各窗口本子新增流水�
 - **多窗口（可选）**：配了 `life.windows`（`{ 会话id: 'xxx.md' }`，值是 `life/windows/` 下的文件名，如 `main.md`、`qq.md`）才按窗口各注入各的本子、各自提醒/兜底；配了 `life.places`（群号 → 地方页、B站触发词）才按内容来源分层。
 - **提醒（默认开、22 点、每项可关可改时间；有文件才提醒）**：到点且当天没做 → 在**主窗口**的注入块里加一行「今天还有没做的：…」，并说明每项能关、能改时间（第一次出现时还会让窗口去问用户）。**有文件才提醒**：open.md / experience/ / 浮现.md 不存在时对应项不提醒；校对要 days/ 或 windows/ 在；流水审核只看有没有配 `life.windows`；写日记总提醒。**主窗口** = `life.windows` 里指向 `main.md` 的会话；没配就把**本进程第一个连上来的会话**当临时主窗口（重启/换进程会重新认）。做了用 `/memory done <项>` 打当天标记（按会话分开记；`window:'all'` 时各窗口互不影响）。改时间/开关/频率用 `/memory remind <项> hour=N | every=N | on | off | reset`（存 overrides，不改配置）。提醒**只在窗口下次说话时**被看到——不依赖定时醒。
 - **没有夜游 / 定时醒**：插件不会自己「醒」；到点叫醒是 DSH 的 schedule 功能，想用的人自己挂（例如把上面六项拆成自己的定时 prompt）。没有它，提醒会在用户下次说话时补上。
-- **自动并本子（`ledger.auto: true`）**：多窗口时各窗口本子各写各的，主窗口不活跃就没人汇总 → 插件 tick 自己把 `life/windows/*.md` 的新增行按来源追加进当天日记的 `## 窗口流水（自动并）` 节（带游标、幂等、只追加、不改原文；**行归到 merge 时刻的 CST 那一天**，跨午夜写的行会进次日；本子被清空/变短/重写（前缀指纹对不上）时从头读，只跳过该节里已有过的同文行、不重复旧行（正常追加里的重复行照并））。它是纯搬运，所以默认开；判断仍归人/agent——由「流水审核」提醒兜着：看一眼、把重要的补进今天事件/细节。
+- **自动并本子（`ledger.auto: true`）**：多窗口时各窗口本子各写各的，主窗口不活跃就没人汇总 → 插件 tick 自己把 `life/windows/*.md` 的新增行按来源追加进当天原文 `days-raw/` 的 `## 窗口流水（自动并）` 节（带游标、幂等、只追加、不改原文；**行归到 merge 时刻的 CST 那一天**，跨午夜写的行会进次日；本子被清空/变短/重写（前缀指纹对不上）时从头读，只跳过该节里已有过的同文行、不重复旧行（正常追加里的重复行照并））。它是纯搬运，所以默认开；判断仍归人/agent——由「流水审核」提醒兜着：看一眼、把重要的补进今天事件/细节。
 - **机器自动默认关**：`reminders.auto.enabled: false` —— 插件不自动补写第一层、不自动审经验等（这些靠提醒把活交给会话里的 agent 做）。
 
 ## 生活记录的「近日」怎么衰减
@@ -295,7 +295,7 @@ node scripts/mock-v2.mjs          # v2 集成
 
 原版（无想大佬那套）：五层记忆链（外文库 / 会话摘要 / 权重事实 / 索引 / 自我审查）+ 闲置压缩。我们在此基础上做了这些改动：
 
-- **加了生活记录（书）**——原创：封面/自己/目录/人物/决定/拒绝账/进行中/运行提示/大事记/近日，按 5900 字预算注入、只带该带的几页；插件只读不写（`ledger.auto` 会自动往 `days/` 窗口流水节追加）。
+- **加了生活记录（书）**——原创：封面/自己/目录/人物/决定/拒绝账/进行中/运行提示/大事记/近日，按 5900 字预算注入、只带该带的几页；插件只读不写（`ledger.auto` 会自动把窗口流水并进 `days-raw/`，`days/` 留给手写总结）。
 - **加了经验层**——原创：核心 + 目录常驻，分类按需翻，每条带编号/来源，会过时、当参考不当铁律；改前留快照。
 - **记忆卡**：清晰度五档（vivid → clear → fuzzy → trace → forgotten），每天最多退一档、被提到升一档、身份/主人/近期保底——借鉴 SurfCore 的衰减卡后重做。
 - **写入与安全**：准入租约、写租约（第二实例只读）、可见性、脱敏、容量驱逐——借鉴灵枢的写入复核、活鱼感的写入侧治理、SurfCore 可见性。

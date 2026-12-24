@@ -109,9 +109,15 @@ await test('旧·待核提示不计入 pageChars；staleTipChars 单独算', asy
   assert.ok(r.staleTipChars > 0, 'staleTipChars 应 > 0')
 })
 
-await test('experienceTopic：视频关键词识别；普通/空返回 null', async () => {
+await test('experienceTopic：按主题判类（7 类）；普通/空返回 null', async () => {
   assert.equal(experienceTopic('在剪一个视频'), 'video')
   assert.equal(experienceTopic('豆包生成的分镜'), 'video')
+  assert.equal(experienceTopic('这句称呼怎么说'), 'talk')
+  assert.equal(experienceTopic('帮我审方案派小鱼'), 'work')
+  assert.equal(experienceTopic('记忆链日记写了吗'), 'memory')
+  assert.equal(experienceTopic('B站评论区'), 'social')
+  assert.equal(experienceTopic('我以为错了'), 'errors')
+  assert.equal(experienceTopic('DSH端口变了'), 'tools')
   assert.equal(experienceTopic('今天天气不错'), null)
   assert.equal(experienceTopic(''), null)
 })

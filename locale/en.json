@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Isle",
-    "description": "Isle (dsh-isle) — local memory for AI agents: raw archive, compaction summaries, memory cards, a written life book, an experience layer, daily reminders, automatic window-ledger merging and idle compaction. Works out of the box in a single window; all data stays local.",
+    "description": "Isle (dsh-isle) — local memory for your DSH AI: remembers what you talked about, with an optional life-book, experience and daily reminders. Local only, no network.",
     "detail": "docs/DETAIL.md"
   }
 }

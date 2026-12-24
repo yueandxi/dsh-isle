@@ -20,9 +20,9 @@ function test(name, fn) {
 function setup(name, extra = {}) {
   const dataDir = path.join(TMP, name)
   fs.mkdirSync(path.join(dataDir, 'life', 'windows'), { recursive: true })
-  fs.mkdirSync(path.join(dataDir, 'life', 'days'), { recursive: true })
+  fs.mkdirSync(path.join(dataDir, 'life', 'days-raw'), { recursive: true })
   const cfg = loadConfig({ dataDir, life: { dir: path.join(dataDir, 'life'), windows: { 's-main': 'main.md', 's-qq': 'qq.md' } }, ...extra }).config
-  return { dataDir, cfg, now: () => Date.UTC(2026, 11, 23, 10, 30), diary: path.join(dataDir, 'life', 'days', '2026-12-23.md') }
+  return { dataDir, cfg, now: () => Date.UTC(2026, 11, 23, 10, 30), diary: path.join(dataDir, 'life', 'days-raw', '2026-12-23.md') }
 }
 
 test('首次见到已有本子只记基线（不并历史）；之后增量并进当天日记，带来源；重复 merge 不重复', () => {
@@ -181,6 +181,41 @@ test('正常追加里的重复行照并（不去重）', () => {
   assert.equal(l.merge().merged, 2)
   const txt = fs.readFileSync(diary, 'utf8')
   assert.equal(txt.split('- [qq.md] - 嗯').length - 1, 2)
+})
+
+test('跨天重写：昨天 days-raw 已并过的旧行，今天重读不再重复灌进今天原文', () => {
+  const { dataDir, cfg } = setup('j')
+  // 第一天（12-23）并进 yesterday 原文
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '')
+  const l1 = createLedger({ dataDir, config: cfg, now: () => Date.UTC(2026, 11, 23, 10, 30) })
+  l1.merge()
+  fs.appendFileSync(wf, '- 昨天的一条\n')
+  assert.equal(l1.merge().merged, 1)
+  const d1 = path.join(dataDir, 'life', 'days-raw', '2026-12-23.md')
+  assert.ok(fs.readFileSync(d1, 'utf8').includes('- [qq.md] - 昨天的一条'))
+  // 第二天（12-24）本子被重写：变短 + 顺序变（前缀对不上 → 真 reread）
+  const l2 = createLedger({ dataDir, config: cfg, now: () => Date.UTC(2026, 11, 24, 10, 30) })
+  fs.writeFileSync(wf, '- 今天的新行\n- 昨天的一条\n')
+  const r = l2.merge()
+  const d2 = path.join(dataDir, 'life', 'days-raw', '2026-12-24.md')
+  const txt = fs.readFileSync(d2, 'utf8')
+  assert.equal(r.merged, 1)
+  assert.ok(txt.includes('- [qq.md] - 今天的新行'))
+  assert.ok(!txt.includes('- [qq.md] - 昨天的一条'), '昨天的旧行不能再灌进今天的原文（跨天去重）')
+})
+
+test('重读时过滤本子头注行（来源/规则/汇总/格式不并）', () => {
+  const { dataDir, cfg, diary } = setup('k')
+  const wf = path.join(dataDir, 'life', 'windows', 'qq.md')
+  fs.writeFileSync(wf, '- 旧一条\n')
+  const l = createLedger({ dataDir, config: cfg, now: () => Date.UTC(2026, 11, 23, 10, 30) })
+  l.merge()
+  fs.appendFileSync(wf, '# 本子\n- 来源：主窗口\n- 规则：只写这一本\n- 汇总：主窗口并进日记\n- 格式：`- MM-DD HH:MM`\n- 正文一条\n')
+  assert.equal(l.merge().merged, 1)
+  const txt = fs.readFileSync(diary, 'utf8')
+  assert.ok(txt.includes('- [qq.md] - 正文一条'))
+  assert.ok(!txt.includes('来源：主窗口') && !txt.includes('规则：只写这一本') && !txt.includes('汇总：主窗口'))
 })
 
 console.log('-'.repeat(60))

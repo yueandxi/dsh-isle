@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "屿",
-    "description": "屿（dsh-isle）——给 AI 用的本地记忆插件：原文归档、压缩摘要、记忆卡、生活记录的书、经验层、每日提醒、自动并本子、闲置压缩；默认单窗口装上就能用，数据全在本地、不联网。",
+    "description": "屿（dsh-isle）——给 DeepSeek Harness 里的 AI 用的本地记忆插件：聊过的自动存下来，需要时自己想得起来；还能给它一本自己的小书、经验、提醒。装在本地、不联网。",
     "detail": "docs/DETAIL.md"
   }
 }
