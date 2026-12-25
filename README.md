@@ -315,7 +315,7 @@ node scripts/mock-v2.mjs          # v2 集成
 ## 视频
 
 - B 站「夜屿汐语」：[汐屿月-](https://space.bilibili.com/3747597147704875)
-- 第二期：根本没有这样的记忆插件！（发布后补链接）
+- 第二期：[根本没有这样的记忆插件！](https://www.bilibili.com/video/BV1srS3zmEVV)
 
 ## 来源与致谢
 
