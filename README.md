@@ -79,7 +79,7 @@ DSH 的会话本身有上下文上限，关掉重开就忘。这个插件在 DSH
 - **查**：`/memory search <关键词>` 搜外文库原文；`/memory status` 看数据目录/统计/最近摘要；`/memory facts` 看当前会话常驻事实；`/memory archive` 回看忘了/归档的卡；`/memory export` 导出整库。
 - **手动加**：`/memory add <文本>` 加一条常驻事实；`/memory promote <docId>` 把一条原文晋升为常驻事实；`/memory forget <factId>` 归档（不删记录）。
 - **写生活记录（可选）**：「书」（`life/` 下的封面/自己/目录/人物/决定/拒绝账/进行中/大事记/近日/日记）由**你或你的 agent**写，插件只读（唯一例外：自动并本子写 `days-raw/` 的 `## 窗口流水（自动并）` 节；`days/` 是手写总结）。不想写就不写，插件照样能跑。
-- **人物页分层（可选）**：一个人物可以拆成 `people/<名>.md`（精简版，注入/常看，只留最常用的几行）和 `people/<名>-detail.md`（详细版，不注入，原文/旧事/来由放这里，想看时自己看）——页面太长被 person 层预算（850 字）截断时就该这么拆。插件只读 `people/<person>.md` 与 `people/places/我.md`，`-detail.md` 永远不进上下文。示例在 `examples/life-template/people/`（`owner.md` + `owner-detail.md`）。
+- **人物页分层（可选）**：一个人物可以拆成 `people/<名>.md`（精简版，注入/常看，只留最常用的几行）和 `people/<名>-detail.md`（详细版，不注入，原文/旧事/来由放这里，想看时自己看）——页面太长被 person 层预算（850 字）截断时就该这么拆。插件只读 `people/<person>.md` 与 `people/places/我.md`，`-detail.md` 永远不进上下文。示例在 `examples/life-template/people/`（`owner.md` + `owner-detail.md`）。**每个人的需求不一样**：分不分、怎么分、留哪几行由主人自己调；插件或 AI 写进去的都可能会错，最后还要主人自己审。
 - **经验（可选，但要长期用就值得写）**：三层——`core.md` + `INDEX.md` 常驻注入；`pages/<类>.md` 按需摘要页（一行一条、按最近消息的主题关键词注入该类里核心没覆盖的摘要，别和 core 重复）；`work.md` 等分类文件是原文，拿不准按短号 grep。编号「类字母+序号」（K 说话 / W 做事 / V 视频 / S 社交 / T 工具 / M 记忆 / R 错误，≤3 字符）；`错×N`（≥2 才标）= 这条的总错误数（复发 +1；写在原文标题，注入层 core 只写短号、只在「新错未核」时才临时标；改了清零、条目底记「改动」）。**经验一多就别把原文都堆进注入**：core 放最常用摘要、pages 放各类摘要、原文留分类。模板里留了最小示例——**必要的几条自己的核心经验建议写上**（怎么说话 / 怎么做事）；不用可 `life.experience.enabled: false`。
 - **提醒**：`/memory remind` 列出每项开关/时间/频率/上次；`/memory remind <项> hour=N|every=N|on|off|reset` 改；`/memory done <项>` 标今天做过。提醒只在窗口**下次说话**时看到，不依赖定时醒。
 
