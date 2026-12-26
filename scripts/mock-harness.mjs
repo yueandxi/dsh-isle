@@ -375,7 +375,7 @@ await test('提醒层 + 自动并本子集成（agent/created 出欢迎提醒；
   await runtime.tick()
   fs.appendFileSync(wf, '- 18:4x 群里一条\n')
   await runtime.tick()
-  const diary = path.join(lifeDir, 'days', '2026-12-23.md')
+  const diary = path.join(lifeDir, 'days-raw', '2026-12-23.md')
   const txt = fs.readFileSync(diary, 'utf8')
   assert.match(txt, /## 窗口流水（自动并）/)
   assert.match(txt, /- \[qq.md\] - 18:4x 群里一条/)

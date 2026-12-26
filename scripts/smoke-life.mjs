@@ -66,17 +66,18 @@ await test('## 决定 节：只留 状态=待办/待确认 的行，不带标题
   assert.doesNotMatch(open.body, /决定甲/)
 })
 
-await test('layer 预算：open 1200，10 层合计不挤爆总闸 5900', async () => {
-  assert.equal(LAYER_BUDGET.open, 1200)
+await test('layer 预算：open 860，10 层合计不挤爆总闸 5900', async () => {
+  assert.equal(LAYER_BUDGET.open, 860)
   const sum = Object.values(LAYER_BUDGET).reduce((a, b) => a + b, 0)
   assert.ok(sum + 109 <= 5900, `层预算合计 ${sum} + 109 应 ≤ 5900`)
 })
 
-await test('大事记 timeline：读入、排在 hint 后 recent 前、超 400 截断', async () => {
+await test('大事记 timeline：读入、排在 hint 后 recent 前、超 420 截断', async () => {
   const dir = makeLife('timeline')
   const md = (n) => new Date(Date.now() + 8 * 3600e3 - n * 86400000).toISOString().slice(5, 10)
   fs.writeFileSync(path.join(dir, 'timeline.md'), `# 大事记\n\n- ${md(0)} 拿到卡\n- ${md(1)} 开源\n`)
-  fs.writeFileSync(path.join(dir, 'days', '2026-12-20.md'), '# 2026-12-20\n\n## 可注入摘要\n- 今天\n')
+  const yday = new Date(Date.now() + 8 * 3600e3 - 86400000).toISOString().slice(0, 10)
+  fs.writeFileSync(path.join(dir, 'days', yday + '.md'), `# ${yday}\n\n## 可注入摘要\n- 今天\n`)
   const life = readLife({ dir, person: 'owner' })
   const keys = life.layers.map((l) => l.key)
   const ti = keys.indexOf('timeline')
@@ -90,7 +91,7 @@ await test('大事记 timeline：读入、排在 hint 后 recent 前、超 400 �
   const life2 = readLife({ dir, person: 'owner' })
   const t2 = life2.layers.find((l) => l.key === 'timeline')
   assert.equal(t2.truncated, true)
-  assert.ok(t2.body.length <= 400)
+  assert.ok(t2.body.length <= 420)
 })
 
 await test('近日分档：近 2 天全量、前 2 天模糊、再往前不注入', async () => {

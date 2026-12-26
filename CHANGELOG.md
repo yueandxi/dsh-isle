@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 — 2026-12-26（人物页分层）
+
+- **人物页分层（写法约定，不改数据格式）**：一个人物拆两份——`people/<名>.md` 精简版（注入/速览，只留最常用的几行，留在 person 层预算内不截断）+ `people/<名>-detail.md` 详细版（不注入，原文/旧事/来由放这里，想看时自己看）。插件只读 `people/<person>.md` 与 `people/places/我.md`，`-detail.md` 不进上下文。
+- 模板 `examples/life-template/people/` 补 `owner.md` + `owner-detail.md` 示例；`README.md`、`docs/DETAIL.md`、模板说明同步。
+- `LAYER_BUDGET` 按实际用量微调（cover 300 / self 720 / index 500 / open 860 / timeline 420 / recent 960）——给 life 总预算留约 20% 余量。
+- README 视频区只留 B 站频道 + 第二期视频链接。
+
 ## 1.1.2 — 2026-12-24（经验层按需摘要 / days-raw / ledger 修复）
 
 - **经验层三层**：`core.md` + `INDEX.md` 常驻注入 → `pages/<类>.md` 按需摘要页（一行一条短号+摘要，按最近消息主题关键词注入该类）→ 分类文件原文（按短号 grep）；`experienceTopic` 从只认 video 扩到 7 类（video/talk/work/memory/social/errors/tools）。
