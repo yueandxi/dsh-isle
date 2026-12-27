@@ -46,6 +46,7 @@
 - 行按 **merge 时刻的 CST 日期**归当天（跨午夜写的行会进次日）。
 - 第一次见到已有本子**只记基线**——历史不灌进当天原文。
 - 本子被清空/变短/重写（前缀指纹对不上）→ 从头读，跨天去重：跳过所有 `days-raw/*.md` 里已有过的同文行（并过滤本子头注行），不重复旧行；正常追加里的重复行照并。
+- 节标题按**行首整行**匹配（12-27 修复）：正文里提到「窗口流水（自动并）」这串字不会被当成节标题；`sectionLines` 与 `appendToDiary` 同口径。
 - 判断仍归人/agent：由提醒里的「流水审核」兜着——看一眼，把重要的补进今天事件/细节。
 
 ## 经验层（experience）—— 可选
@@ -111,6 +112,16 @@
 
 - 装好后的 5 分钟上手、日常怎么用、怎么维护（每日/每周/衰减/备份/排错）都在 README 的「试用 / 快速上手」「怎么用 / 怎么维护」两节。
 - 不装也能看一遍：`node scripts/demo.mjs`；自测：`npm test`。
+
+## 系统提示拆段（DSH 0.4）
+
+0.4 的 `systemPromptUpdate` 只有 `in-history`：section 内容变了就整段追加进历史。memory-chain 原来把整块约 8K 字注册成一个 section（`memory:chain`），任何一处小改都重发整块。现在 `buildBlock()` 额外返回 `sections: [{ key, text }]`（`text` 仍是完整拼接，兼容旧调用），runtime 给每个 key 注册自己的 `systemPrompt.section`（order = injection.order + 固定偏移×0.001，名 `memory:chain:<key>`），只有变化的段进历史：
+
+- `main / notice / resurface / life:head / life:<层>`（cover self index person decisions open rejections hint timeline today recent）
+- `experience:core / experience:page / experience:index`：常驻 core+INDEX 与按话题的摘要页分开，换话题只重发 `experience:page`（≤ pageChars，默认 1000）
+- `summary / previous / window / facts / recalls`
+
+每段的 order 偏移固定在 `SECTION_ORDER_OFFSETS`（不随数组下标走）：以后增删/拆段只影响自己，后面的段不会跟着重发。迁移：旧会话第一次组装会一次性换段（旧整块 → 新段首次出现，约一次 8K）；之后只发变化的小段。已提交过的段变空时会收到 `The earlier instructions from <name> no longer apply.` 撤回通知（约 20–30 token/条）。
 
 ## 已知限制
 

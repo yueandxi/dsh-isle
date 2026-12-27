@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.4 — 2026-12-27（系统提示按层拆段 · 修 ledger 标题匹配）
+
+- **修「上下文里系统提示越叠越多」（DSH 0.4）**：0.4 的 `systemPromptUpdate` 只有 `in-history`——按段名逐段比较，哪段变了就把**整段**追加进历史。原来 memory-chain 把整块约 8K 字（生活记录+经验+活页+本窗摘要+会话摘要……）注册成一个 section `memory:chain`，任何一处小改（今天事件、本窗本子改一行、经验摘要页换类）都要重发整块，历史里 system/message 越叠越长。现在拆成按层的小段，各自一个 `systemPrompt.section`（名 `memory:chain:<key>`，order = `injection.order` + 固定偏移×0.001）：
+  - `main / notice / resurface / life:head / life:<层>`（cover self index person decisions open rejections hint timeline today recent）
+  - `experience:core / experience:page / experience:index`
+  - `summary / previous / window / facts / recalls`
+- 只有变化的那个小段进历史（今天事件/本窗摘要/某层生活记录各自 ≤ 几百字）。
+- **经验层再拆**：常驻 `core+INDEX` 与按话题的摘要页 `pages/<topic>.md` 分成 `experience:core` / `experience:page` / `experience:index` 三段——换话题只重发 `experience:page`（≤ pageChars，默认 1000），不重发 core+INDEX；没 topic 时 page 段撤回（一条 ~20–30 token 的通知）。
+- **order 固定偏移表 `SECTION_ORDER_OFFSETS`**：每段 order 不随数组下标走——以后增删/拆段只影响自己，后面的段不会跟着重发（否则改一次顺序会把后面所有段全部重发一遍）。
+- **兼容**：`buildBlock()` 返回值新增 `sections: [{ key, text }]`（`text` 仍是完整拼接，旧调用不用改）；`injection.order=0` 也会被正确当成 0（原来被 `|| 110` 吞掉）。
+- **迁移**：旧会话（已提交过整块 `memory:chain`）升级后第一次组装会一次性换段（旧整块 → 新段首次出现，约一次 8K），只发生一次；之后只发变化的小段。新会话首轮所有非空段一次提交。已提交过的段变空时会收到 0.4 的 `The earlier instructions from <name> no longer apply.` 撤回通知。
+- **修复 ledger 节标题匹配**：`ledger` 找 `## 窗口流水（自动并）` 原来用 `text.indexOf`，不要求行首——days-raw 正文里正常提到这串字会被误认成已有节，新行会插错位置/不新建节。现在 `sectionLines` / `appendToDiary` 都按「行首整行」正则匹配。新增回归测试。
+- 测试：新增 `scripts/smoke-sections.mjs`（拆段清单/固定 order/经验三段拆/实体边界/buildBlock.sections/ledger 标题回归）；`npm test` 与 `test:smoke` 接入（7 个 smoke）。
+
 ## 1.1.3 — 2026-12-26（人物页分层）
 
 - **人物页分层（写法约定，不改数据格式）**：一个人物拆两份——`people/<名>.md` 精简版（注入/速览，只留最常用的几行，留在 person 层预算内不截断）+ `people/<名>-detail.md` 详细版（不注入，原文/旧事/来由放这里，想看时自己看）。插件只读 `people/<person>.md` 与 `people/places/我.md`，`-detail.md` 不进上下文。

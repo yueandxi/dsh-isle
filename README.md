@@ -278,7 +278,7 @@ npm run demo     # 临时目录建 dataDir + 模板示例：写几条消息/事�
 只用 Node 内置模块，无构建步骤：
 
 ```bash
-npm test                          # 全部：check-manifest + 6 个 smoke + 2 个 mock
+npm test                          # 全部：check-manifest + 7 个 smoke + 2 个 mock
 node scripts/check-manifest.mjs   # 清单/资源/语法
 node scripts/smoke.mjs            # 纯逻辑单测
 node scripts/smoke-cards.mjs      # 记忆卡/准入/可见性/容量
@@ -286,6 +286,7 @@ node scripts/smoke-life.mjs       # 生活记录层
 node scripts/smoke-experience.mjs # 经验层
 node scripts/smoke-reminders.mjs  # 每日提醒（主窗口/有文件才提醒/done）
 node scripts/smoke-ledger.mjs     # 自动并本子（基线/游标/空节/变短重写）
+node scripts/smoke-sections.mjs   # 系统提示按层拆段（SECTION_KEYS/order、buildBlock.sections、经验拆段）+ ledger 标题行首匹配
 node scripts/mock-harness.mjs     # mock 运行时集成
 node scripts/mock-v2.mjs          # v2 集成
 ```
