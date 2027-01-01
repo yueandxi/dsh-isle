@@ -85,6 +85,11 @@ function createHarness() {
   return { ctx, agent, sections, commands }
 }
 
+/** 12-27 拆段后：把所有 section 的文本拼起来当整块注入看。 */
+function promptText(h) {
+  return h.sections.map((s) => (typeof s.text === 'function' ? s.text() : '')).filter(Boolean).join('\n\n')
+}
+
 function userEvent(seq, time, text) {
   return { type: 'user/message', seq, time, data: { content: [{ type: 'text', text }] } }
 }
@@ -104,7 +109,7 @@ await test('敏感事实写入记忆但不进系统提示词', async () => {
   h.ctx.emit('session/event', h.agent.session, userEvent(1, clock, '我叫小林，记住了'))
   const added = await h.commands[0].handler({ agent: h.agent, rawInput: 'add --sensitive 这是我的私密口令' })
   assert.equal(added.kind, 'success')
-  const block = h.sections[0].text()
+  const block = promptText(h)
   assert.match(block, /小林/)
   assert.equal(block.includes('私密口令'), false)
   const rows = runtime.facts.list(SID)
@@ -128,7 +133,7 @@ await test('tick 执行每日衰减并刷新注入块', async () => {
 })
 
 await test('同一数据目录的第二个实例进入只读，不写原文', async () => {
-  const clock = T0
+  let clock = T0
   const dir = path.join(TMP, 'lease')
   const h1 = createHarness()
   const r1 = createRuntime(h1.ctx, baseConfig(dir), { now: () => clock })
@@ -139,6 +144,17 @@ await test('同一数据目录的第二个实例进入只读，不写原文', as
   h2.ctx.emit('agent/created', { agent: h2.agent })
   h2.ctx.emit('session/event', h2.agent.session, userEvent(1, clock, '只读实例不应该写入'))
   assert.equal(r2.store.stats().docs, 0)
+  // 12-28 修：租约过期后，只读实例下一次 tick 自动接管；旧实例失租停写
+  clock += 185000 // leaseMs 12-28 提到 180000
+  await r2.tick()
+  assert.equal(r2.readOnly, false, '租约过期后只读实例接管')
+  await r1.tick()
+  assert.equal(r1.leaseLost, true, '旧实例心跳失败→失租停止写')
+  h2.ctx.emit('session/event', h2.agent.session, userEvent(2, clock, '接管之后能写了'))
+  assert.equal(r2.store.stats().docs, 1)
+  // 12-28 小鱼 M1：失租的旧实例（readOnly=false 但 leaseLost=true）也不能再写 events/facts
+  h1.ctx.emit('session/event', h1.agent.session, userEvent(3, clock, '失租的旧实例也不该写了'))
+  assert.equal(r2.store.stats().docs, 1, '失租后旧实例不写')
   r2.dispose()
   r1.dispose()
 })

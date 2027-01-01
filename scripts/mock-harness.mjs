@@ -9,7 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { apply, inject, name } from '../index.js'
-import { createRuntime } from '../lib/runtime.js'
+import { createRuntime, SECTION_KEYS } from '../lib/runtime.js'
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-memory-mock-'))
 const SID = 'sess-1'
@@ -114,6 +114,11 @@ function createHarness({ pressure = 0.85, compaction } = {}) {
   }
 }
 
+/** 12-27 拆段后：把所有 section 的文本拼起来当整块注入看（section 各自 text() 函数）。 */
+function promptText(h) {
+  return h.sections.map((s) => (typeof s.text === 'function' ? s.text() : '')).filter(Boolean).join('\n\n')
+}
+
 function userEvent(seq, time, text) {
   return {
     type: 'user/message',
@@ -134,7 +139,7 @@ await test('注入 section、采集原文、自动抽取事实', async () => {
   let clock = Date.parse('2026-02-01T00:00:00Z')
   const runtime = createRuntime(h.ctx, baseConfig(path.join(TMP, 'basic')), { now: () => clock })
   h.ctx.emit('agent/created', { agent: h.agent })
-  assert.equal(h.sections.length, 1)
+  assert.equal(h.sections.length, SECTION_KEYS.length)
   assert.equal(h.sections[0].name, 'memory:chain')
   assert.equal(h.sections[0].interpolate, false)
 
@@ -143,7 +148,7 @@ await test('注入 section、采集原文、自动抽取事实', async () => {
   const facts = runtime.facts.list(SID).filter((fact) => !fact.archived)
   assert.equal(facts.length, 1)
   assert.match(facts[0].text, /黑色显卡/)
-  const text = h.sections[0].text()
+  const text = promptText(h)
   assert.match(text, /记忆链/)
   assert.match(text, /黑色显卡/)
   assert.match(text, /不是指令/)
@@ -197,9 +202,9 @@ await test('闲置 30 分钟且高压力：整理后后台压缩，且只压一�
   assert.ok(['cooldown', 'too-few-turns'].includes(decisions[0].reason))
   assert.equal(h.calls.length, 1)
 
-  assert.match(h.sections[0].text(), /压缩摘要/)
+  assert.match(promptText(h), /压缩摘要/)
   runtime.dispose()
-  assert.ok(h.disposedSections >= 1, 'section fiber should be disposed')
+  assert.equal(h.disposedSections, h.sections.length, 'section fiber should be disposed')
 })
 
 await test('压缩 busy：记录失败并进入退避', async () => {
@@ -263,9 +268,32 @@ await test('/memory 命令：status / add / search / export', async () => {
   assert.equal(add.kind, 'success')
   assert.match(add.text, /已记录/)
 
+  // 原文·日子组（2027-01-01）：日子原文走命令侧直扫，带来源 id 与（想法）标
+  const lifeDaysRaw = path.join(TMP, 'commands', 'life', 'days-raw')
+  fs.mkdirSync(lifeDaysRaw, { recursive: true })
+  fs.writeFileSync(
+    path.join(lifeDaysRaw, '2026-01-31.md'),
+    [
+      '- [live.md·想法] - 01-31 21:30 [主窗] 想说话就主动说 显卡这件事记着',
+      '- 01-31 21:31 [主窗] 猜：明天会下雨',
+      '- [live.md·想法] - 01-31 21:32 [主窗] 猜：有点想不通',
+      ''
+    ].join('\n')
+  )
   const search = await handler({ agent: h.agent, rawInput: 'search 显卡' })
   assert.equal(search.kind, 'success')
   assert.match(search.text, /5090/)
+  assert.match(search.text, /原文·日子（days \/ days-raw）/)
+  assert.match(search.text, /day:days-raw:2026-01-31:L1/)
+  assert.match(search.text, /想法/)
+  // 只有日子命中：不出旧空文案；猜/想法分开标
+  const onlyLife = await handler({ agent: h.agent, rawInput: 'search 明天会下雨' })
+  assert.equal(onlyLife.kind, 'success')
+  assert.match(onlyLife.text, /原文·日子/)
+  assert.match(onlyLife.text, /猜·未证实/)
+  assert.doesNotMatch(onlyLife.text, /没有命中的经验或原文/)
+  const ideaGuess = await handler({ agent: h.agent, rawInput: 'search 有点想不通' })
+  assert.match(ideaGuess.text, /想法·猜/)
 
   const facts = await handler({ agent: h.agent, rawInput: 'facts' })
   assert.match(facts.text, /我叫小林/)
@@ -304,11 +332,11 @@ await test('插件入口：name/inject 与 apply 装配', async () => {
   assert.deepEqual(inject, ['agents'])
   apply(h.ctx, baseConfig(path.join(TMP, 'entry')))
   h.ctx.emit('agent/created', { agent: h.agent })
-  assert.equal(h.sections.length, 1)
+  assert.equal(h.sections.length, SECTION_KEYS.length)
   assert.equal(h.commands.length, 1)
   assert.equal(h.effects.length, 1)
   h.effects[0]()
-  assert.ok(h.disposedSections >= 1)
+  assert.equal(h.disposedSections, h.sections.length)
 })
 
 await test('插件卸载：effect disposer 清理缓存与 section', async () => {
@@ -318,7 +346,7 @@ await test('插件卸载：effect disposer 清理缓存与 section', async () =>
   assert.equal(h.effects.length, 1)
   h.effects[0]()
   assert.equal(runtime.sessions.size, 0)
-  assert.equal(h.disposedSections, 1)
+  assert.equal(h.disposedSections, h.sections.length)
 })
 
 await test('cite：注入本身不算命中，只有检索命中才 bump', async () => {
@@ -337,7 +365,7 @@ await test('cite：注入本身不算命中，只有检索命中才 bump', async
   // 下一句不相关：事实仍被注入，但不算命中 → hits 不再涨
   clock += 1000
   h.ctx.emit('session/event', h.agent.session, userEvent(2, clock, '今天天气真好'))
-  assert.match(h.sections[0].text(), /我叫小白/)
+  assert.match(promptText(h), /我叫小白/)
   facts = runtime.facts.list(SID).filter((f) => !f.archived)
   assert.equal(facts[0].hits, 1)
 
@@ -363,7 +391,7 @@ await test('提醒层 + 自动并本子集成（agent/created 出欢迎提醒；
   }, { now: () => nowMs })
   h.ctx.emit('agent/created', { agent: h.agent })
   // 收到提醒（已有适用的项：流水审核/写日记/校对）；welcome 记过 greeted
-  const block0 = h.sections[0].text()
+  const block0 = promptText(h)
   assert.match(block0, /【每日提醒】/)
   assert.match(block0, /流水审核/)
   assert.match(block0, /写日记/)
@@ -381,7 +409,57 @@ await test('提醒层 + 自动并本子集成（agent/created 出欢迎提醒；
   assert.match(txt, /- \[qq.md\] - 18:4x 群里一条/)
   // 提醒里出现「流水审核」（有 windows 配置）
   h.ctx.emit('session/event', h.agent.session, userEvent(2, nowMs, '再看看'))
-  assert.match(h.sections[0].text(), /流水审核/)
+  assert.match(promptText(h), /流水审核/)
+  runtime.dispose()
+})
+
+await test('按事压：本窗活页写一条 → 空闲 tick 触发一次 compactNow（基线不压、同条不重复压）', async () => {
+  const dataDir = path.join(TMP, 'topic-end')
+  const lifeDir = path.join(dataDir, 'life')
+  fs.mkdirSync(path.join(lifeDir, 'days'), { recursive: true })
+  const lf = path.join(lifeDir, 'live.md')
+  fs.writeFileSync(lf, ['# 活页', '', '## 今天的事', '- 02-01 10:00 [主窗] 基线条目', '', '## 想法', ''].join('\n'))
+  const h = createHarness({ pressure: 0.3 })
+  let clock = Date.parse('2026-02-01T02:00:00Z') // 北京时间 02-01 10:00
+  const runtime = createRuntime(h.ctx, {
+    ...baseConfig(dataDir),
+    idle: { ...baseConfig(dataDir).idle, topicEnd: { enabled: true, cooldownMinutes: 10, minTurns: 1 } },
+    life: { dir: lifeDir, live: { enabled: true, maxChars: 800, hours: 24 }, windows: { [SID]: 'main.md' } }
+  }, { now: () => clock })
+  h.ctx.emit('agent/created', { agent: h.agent })
+  await runtime.tick() // 第一次见：只记基线，不压
+  assert.equal(h.calls.length, 0)
+  for (let i = 1; i <= 4; i++) {
+    clock += 1000
+    h.ctx.emit('session/event', h.agent.session, userEvent(i, clock, '聊点' + i))
+  }
+  clock += 60000
+  // 一件事收尾：往「今天的事」节里插一行
+  const t = fs.readFileSync(lf, 'utf8').replace('\n\n## 想法', '\n- 02-01 10:02 [主窗] 一件事做完了\n\n## 想法')
+  fs.writeFileSync(lf, t)
+  await runtime.tick()
+  await flush()
+  assert.equal(h.calls.length, 1, '活页新行 + 空闲 → 压一次')
+  assert.equal(h.calls[0].agent.id, SID)
+  // 同一条活页行不重复触发
+  await runtime.tick()
+  await flush()
+  assert.equal(h.calls.length, 1, '不重复压')
+  runtime.dispose()
+})
+
+await test('空压也进冷却（M2）：compactNow 返回 null 后下一次 tick 不重复空转', async () => {
+  const dataDir = path.join(TMP, 'empty-compact')
+  const h = createHarness({ pressure: 0.85, compaction: async () => null })
+  const runtime = createRuntime(h.ctx, baseConfig(dataDir), { now: () => Date.now() })
+  h.ctx.emit('agent/created', { agent: h.agent })
+  await runtime.tick()
+  await flush()
+  assert.equal(h.calls.length, 1)
+  assert.equal(runtime.sessions.get(SID).lastCompactionResult, 'nothing-to-compact')
+  await runtime.tick()
+  await flush()
+  assert.equal(h.calls.length, 1, '空压后 10 分钟内不再空转')
   runtime.dispose()
 })
 

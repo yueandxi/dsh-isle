@@ -19,14 +19,14 @@
 | **生活记录（书）** | 封面/自己/目录/人物/决定/拒绝账/进行中/大事记/近日/日记 | 你自己或你的 agent 写；插件只读（唯一例外见下） |
 | **经验层** | `core.md` + `INDEX.md` 常驻注入；分类页按需 grep | 写你自己踩过的坑和做法；会过时，当参考不当铁律 |
 | **提醒层** | 每日提醒某几件核对/整理的事（默认 6 项，22 点） | 插件在注入块里提醒主窗口 |
-| **自动并本子** | 多窗口各写各的本子，没人在的窗口/时间不会汇总 | 插件 tick 自动把 `life/windows/*.md` 的新增行并进当天原文 `days-raw/` 的「窗口流水（自动并）」节 |
+| **自动并本子** | 多窗口各写各的本子，没人在的窗口/时间不会汇总 | 插件 tick 自动把 `life/windows/*.md` 的新增行并进当天原文 `days-raw/` 的「窗口流水（自动并）」节；活页 `life/live.md` 也并进「活页（自动并）」节 |
 | **闲置压缩** | 会话闲置且上下文偏高时后台压一次 | 复用 DSH 的 `compactNow` |
 
 ## 开箱默认（什么都不配）
 
 - 单窗口装上就能用：**不需要**生活记录文件、窗口本子、经验层、定时唤醒，也不需要夜游。
 - 自动做：原文归档、摘要收集、检索注入、闲置压缩、每日衰减、每日提醒（第一次在主窗口说话会看到「每日提醒已开启」，让窗口去问你想要哪些、几点）。
-- 读不到的按「没有」处理：`life/` 没文件 → 不注入；`life.windows` 没配 → 不注入窗口摘要、不跑多窗口的兜底（单窗口照样有「写日记」提醒，走临时主窗口）；`life.places` 没配 → 用默认人物页；群号认不出来 → 返回空，不猜、不造。
+- 读不到的按「没有」处理：`life/` 没文件 → 不注入；`life.windows` 没配 → 不跑多窗口的兜底（单窗口照样有「写日记」提醒，走临时主窗口）；`life.places` 没配 → 用默认人物页；群号认不出来 → 返回空，不猜、不造。
 - **机器自动默认关**：`reminders.auto.enabled: false` —— 插件不自动补写「今天事件」、不自动审经验；这些靠提醒把活交给会话里的 agent。
 
 ## 生活记录（书）—— 可选
@@ -36,8 +36,8 @@
 - `examples/life-template/` 是可直接复制的骨架：`cp -r examples/life-template <dataDir>/life`。
 - `state.json` 的 `flags.lifeInjection: true` 是总开关；`people/<life.person>.md` 对应当前人物（默认 `owner`，想用中文名填 `life.person`）。
 - 书的衰减：**近日 2+2**（近 2 天全文、前 2 天一行模糊；今天单独一层）、**大事记 30 天**（`★` 不自动过期，由人判断挪 `timeline-archive.md`）、**进行中 7 天**、**决定 30 天**、**人物按档位**（陌生人 1 / 认识 30 / 熟人 90 天；朋友·家人·根不衰减）。
-- 插件只读不写；**唯一例外**：`ledger.auto` 自动往 `days-raw/*.md` 的 `## 窗口流水（自动并）` 节追加行（窗口流水原文；`days/*.md` 是手写日记总结）。
-- 多窗口（可选）：配 `life.windows`（`{ 会话id: 'main.md', 会话id2: 'qq.md' }`，值是 `life/windows/` 下的文件名）→ 各窗口注入自己的本子；`life.places` 配群号 → 地方页。
+- 插件只读不写；**唯一例外**：`ledger.auto` 自动往 `days-raw/*.md` 的 `## 窗口流水（自动并）` 与 `## 活页（自动并）` 节追加行（流水/活页原文；`days/*.md` 是手写日记总结）。
+- 多窗口（可选）：配 `life.windows`（`{ 会话id: 'main.md', 会话id2: 'qq.md' }`，值是 `life/windows/` 下的文件名）→ 各窗口各自提醒/兜底（12-27 起本窗本子摘要不再注入，靠自觉 read `life/windows/<窗口>.md`）；`life.places` 保留兼容（不再按来源自动切地方人物页，靠自觉 read `people/places/<地方>.md`）。
 
 ## 自动并本子（ledger.auto，默认开）
 
@@ -46,14 +46,15 @@
 - 行按 **merge 时刻的 CST 日期**归当天（跨午夜写的行会进次日）。
 - 第一次见到已有本子**只记基线**——历史不灌进当天原文。
 - 本子被清空/变短/重写（前缀指纹对不上）→ 从头读，跨天去重：跳过所有 `days-raw/*.md` 里已有过的同文行（并过滤本子头注行），不重复旧行；正常追加里的重复行照并。
-- 节标题按**行首整行**匹配（12-27 修复）：正文里提到「窗口流水（自动并）」这串字不会被当成节标题；`sectionLines` 与 `appendToDiary` 同口径。
+- 活页（12-27；12-28 改）：`life/live.md` 同游标/前缀指纹并进 `## 活页（自动并）`（来源 `- [live.md·今天的事]` / `[live.md·想法]` / `[live.md·原文]` 层标）；第一次见从头并；跨天去重同时扫两个自动并节且按 `normLiveStar` 归一化（去★改旧行/代清重读不重复并，★ 原样并底）；活页前台裁掉的旧行在 days-raw 留底。注入：最近 24 小时滚动窗（`hours`，默认 24；旧 `days` 兼容），★ 行（窗口标签后 ★）优先注入并豁免 hours（最多 8 条）。
+- 活页防忘：某窗口当天还没往「## 今天的事」写过一行（按 `[主窗]`/`[QQ窗]`/`[夜游]` 标签、CST 日期）→ 注入的活页段头多一行 `> ⚠ 你（[窗口]）今天还没往活页的「今天的事」加一行…`；写了就消失。窗口标签映射来自 `life.windows` 文件名（main/qq/night）。节奏（12-28 雪月定改）：你觉得做完了 / 有重要的话 / 雪月指出停止加一条，不是流水账；活页不绑压缩。轻重 ★（12-28）：★ 在窗口标签后单空格（`[主窗] ★ 正文`），★=还没完/三窗第一时间看，聊完/做完把自己那条 `] ★ ` 改回 `] `；QQ 窗可代清主窗 ★；按事压信号按去★文本比（去★不误触发）。
 - 判断仍归人/agent：由提醒里的「流水审核」兜着——看一眼，把重要的补进今天事件/细节。
 
 ## 经验层（experience）—— 可选
 
 `<dataDir>/life/experience/`：
 
-- **三层**：`core.md` + `INDEX.md` 常驻注入（独立预算 `life.experience.totalChars`，默认 2500）；`pages/<类>.md` 是**按需摘要页**（每页 ≤`pageChars` 默认 1000 字；一行一条 `短号 + 摘要`；按最近一条用户消息的主题关键词注入那一类：video / talk / work / memory / social / errors / tools）；`work.md` 等分类文件是**原文**，不注入，拿不准再按短号 grep。
+- **三层**：`core.md` + `INDEX.md` 常驻注入（独立预算 `life.experience.totalChars`，默认 2500；core 只放真正核心、长期不变的经验）；`pages/<类>.md` 是**摘要页**（一行一条 `短号 + 摘要`；**默认不注入**——靠自觉 read，`INDEX.md` 有「什么时候翻哪页」指路；设 `life.experience.pageChars`>0（如 4000）可选把全部 pages 常驻注入，按 `video / talk / work / memory / social / errors / tools` 各一段 `experience:page:<类>`，`pageChars` 是全部页合计预算、按固定顺序截断）；`work.md` 等分类文件是**原文**，不注入，拿不准再按短号 grep。
 - **编号**：一个字母 + 类内序号（≤3 字符）：K 说话 / W 做事 / V 视频 / S 社交 / T 工具 / M 记忆 / R 错误；core、pages、原文三层同一套号互查。
 - **两层计数**：注入层 core 只写短号——只有「新错未核」才标 `（W·新错N）`（今天犯/新发现、还没核对；看到先想这条对不对，夜游核对后去掉）；原文层标题 `（错×N）`= 总错误数（N≥2 才标），条目底下 `**改动**`：日期 | 谁 | 类型（理解错/过时/补充）| 改了什么——谁改谁写谁计；改了错计数清零、记一条改动。夜游核对错×N：理解错→改措辞/补触发句，过时→降级/删，拿不准留着。
 - **摘要页别塞原文**：pages 只留核心没覆盖的摘要（和 core/卡重复的不要）；原文留在分类文件。
@@ -75,6 +76,8 @@
 ## 闲置压缩
 
 每 60 秒检查一次：会话闲置 ≥ 30 分钟、上下文占用 ≥ 60%、距上次压缩 ≥ 8 个用户轮次且不在冷却/退避中时，先整理（摘要 digest、容量驱逐等），再调用 DSH 压缩服务后台压缩（`compactNow`），结果与失败原因写入 `reviews/`。
+
+**按事压**（`idle.topicEnd: { enabled: false, cooldownMinutes: 10, minTurns: 1 }`，默认关；`idle.bySession[sid].topicEnd` 可单独覆盖）：配了 `life.windows` 的窗口，本窗标签在活页 `life.md` 的 `## 今天的事` 里新出一条**今天**的行 → 等 agent 空闲就压一次（不看压力、不等 idleMinutes）；护栏：距上次压缩 ≥ `minTurns` 个用户回合（默认 1，夜游一次唤醒/QQ 短话题就够；0 = 不看）、同窗冷却 ≥ `cooldownMinutes`（10 分钟）、失败退避（空压 `nothing-to-compact` / 拿不到压缩服务也进 10 分钟退避，免得每 tick 空转挡住这个分支）。首次只记基线（挂载时记；重启不拿旧行补压），同一条不重复触发；压成功、收到任何 `compaction/summary`（含手动 `/compact`）都清掉挂着的信号。夜游窗口靠收工前最后一步写一条活页触发。
 
 ## 记忆卡（长期事实层）
 
@@ -115,13 +118,13 @@
 
 ## 系统提示拆段（DSH 0.4）
 
-0.4 的 `systemPromptUpdate` 只有 `in-history`：section 内容变了就整段追加进历史。memory-chain 原来把整块约 8K 字注册成一个 section（`memory:chain`），任何一处小改都重发整块。现在 `buildBlock()` 额外返回 `sections: [{ key, text }]`（`text` 仍是完整拼接，兼容旧调用），runtime 给每个 key 注册自己的 `systemPrompt.section`（order = injection.order + 固定偏移×0.001，名 `memory:chain:<key>`），只有变化的段进历史：
+0.4 的 `systemPromptUpdate` 只有 `in-history`：section 内容变了就整段追加进历史。memory-chain 原来把整块约 8K 字注册成一个 section（`memory:chain`），任何一处小改都重发整块。现在 `buildBlock()` 额外返回 `sections: [{ key, text }]`（`text` 仍是完整拼接，兼容旧调用），runtime 给每个 key 注册自己的 `systemPrompt.section`（order = injection.order + i*0.001，名 `memory:chain:<key>`），只有变化的段进历史：
 
-- `main / notice / resurface / life:head / life:<层>`（cover self index person decisions open rejections hint timeline today recent）
-- `experience:core / experience:page / experience:index`：常驻 core+INDEX 与按话题的摘要页分开，换话题只重发 `experience:page`（≤ pageChars，默认 1000）
+- `main / notice / resurface / live / life:head / life:<层>`（cover self index person decisions open rejections hint timeline today recent）
+- `experience:core / experience:page:<类> / experience:index`：常驻 core+INDEX 与每个摘要页各一段（摘要页默认不注入 → 通常只有 core/index 两段；`pageChars`>0 时每页各一段，改哪页只重发那页；`pageChars` 是全部页合计预算，默认 0）
 - `summary / previous / window / facts / recalls`
 
-每段的 order 偏移固定在 `SECTION_ORDER_OFFSETS`（不随数组下标走）：以后增删/拆段只影响自己，后面的段不会跟着重发。迁移：旧会话第一次组装会一次性换段（旧整块 → 新段首次出现，约一次 8K）；之后只发变化的小段。已提交过的段变空时会收到 `The earlier instructions from <name> no longer apply.` 撤回通知（约 20–30 token/条）。
+迁移：旧会话第一次组装会一次性换段（旧整块 → 新段首次出现，约一次 8K）；之后只发变化的小段。已提交过的段变空时会收到 `The earlier instructions from <name> no longer apply.` 撤回通知（约 20–30 token/条）。
 
 ## 已知限制
 

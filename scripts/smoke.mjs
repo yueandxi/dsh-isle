@@ -17,7 +17,7 @@ import { weightOf } from '../lib/weights.js'
 import { createSummaries } from '../lib/summary.js'
 import { reviewSession, similarity } from '../lib/review.js'
 import { buildBlock } from '../lib/inject.js'
-import { shouldCompress } from '../lib/scheduler.js'
+import { shouldCompress, shouldTopicCompact } from '../lib/scheduler.js'
 import { clampText, sidSafe, textOfBlocks } from '../lib/util.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -178,6 +178,11 @@ test('summary：压缩摘要记录与滚动 digest', () => {
   const captured = summaries.captureCompaction('s1', event)
   assert.equal(captured.source, 'compaction')
   assert.match(captured.text, /压缩摘要正文/)
+  // 12-27：digest 记录追到最后不影响 latestOf('compaction') 拿到最近压缩摘要（idle 整理会追加 digest）
+  const dg = summaries.appendRecord('s1', { source: 'digest', text: '滚动摘要', ts: T0 + 1000 })
+  assert.equal(summaries.latest('s1').id, dg.id)
+  assert.equal(summaries.latestOf('s1', 'compaction').id, captured.id, '跳过 digest 找最近压缩摘要')
+  assert.equal(summaries.latestOf('s1', 'nope'), null)
   const docs = [
     { sid: 's1', role: 'user', text: '第一件事' },
     { sid: 's1', role: 'user', text: '第二件事' },
@@ -187,6 +192,12 @@ test('summary：压缩摘要记录与滚动 digest', () => {
   assert.match(digest, /用户诉求/)
   assert.match(digest, /第二件事/)
   assert.equal(summaries.buildDigest({ docs, sid: 'other' }), null)
+  // 12-27 修：长压缩摘要（>8000 字）完整存下来，不再被截在 8000
+  const long = '长'.repeat(10034)
+  const kept = summaries.appendRecord('s1', { source: 'compaction', text: long, ts: T0 + 2000 })
+  assert.equal(kept.text.length, 10034)
+  assert.equal(summaries.latestOf('s1', 'compaction').id, kept.id)
+  assert.equal(summaries.latestOf('s1', 'compaction').text.length, 10034)
 })
 
 test('review：衰减归档、近似合并、悬空引用、报告落盘', () => {
@@ -286,6 +297,44 @@ test('shouldCompress：全部分支', () => {
   assert.equal(badCfg, true)
   const disabled = loadConfig({ idle: { enabled: false } }).config
   assert.equal(shouldCompress(base, disabled, T0).reason, 'disabled')
+})
+
+test('shouldTopicCompact：按事压（活页信号 → 空闲就压，护栏）', () => {
+  const cfg0 = loadConfig({}).config
+  assert.equal(cfg0.idle.topicEnd.enabled, false, '开源默认关（profile 显式开）')
+  assert.equal(cfg0.idle.topicEnd.cooldownMinutes, 10)
+  assert.equal(cfg0.idle.topicEnd.minTurns, 1, '12-27 修 M1：1 个启用回合就够（夜游/QQ 短话题）')
+  const cfg = loadConfig({ idle: { topicEnd: { enabled: true } } }).config
+  assert.equal(cfg.idle.topicEnd.enabled, true)
+  // 不看压力、不看闲置时长：压力 0.01、刚说过话也行
+  const base = { status: 'idle', topicPending: true, pressureRatio: 0.01, lastActivityAt: T0 - 1000, turnsSinceCompact: 1, inFlight: false, compacting: false, lastCompactAt: 0, lastFailureAt: 0 }
+  assert.equal(shouldTopicCompact(base, cfg, T0).ok, true)
+  assert.equal(shouldTopicCompact(base, cfg, T0).reason, 'topic-ended')
+  assert.equal(shouldTopicCompact({ ...base, topicPending: false }, cfg, T0).reason, 'no-topic-end')
+  assert.equal(shouldTopicCompact({ ...base, status: 'running' }, cfg, T0).reason, 'agent-not-idle')
+  assert.equal(shouldTopicCompact({ ...base, inFlight: true }, cfg, T0).reason, 'already-compacting')
+  assert.equal(shouldTopicCompact({ ...base, compacting: true }, cfg, T0).reason, 'already-compacting')
+  assert.equal(shouldTopicCompact({ ...base, turnsSinceCompact: 0 }, cfg, T0).reason, 'too-few-turns')
+  assert.equal(shouldTopicCompact({ ...base, lastCompactAt: T0 - 9 * 60000 }, cfg, T0).reason, 'cooldown')
+  assert.equal(shouldTopicCompact({ ...base, lastCompactAt: T0 - 11 * 60000 }, cfg, T0).ok, true, '过了冷却就行')
+  assert.equal(shouldTopicCompact({ ...base, lastFailureAt: T0 - 2 * 60000 }, cfg, T0).reason, 'failure-backoff')
+  assert.equal(shouldTopicCompact(base, cfg0, T0).reason, 'disabled')
+  const idleOff = loadConfig({ idle: { enabled: false } }).config
+  assert.equal(shouldTopicCompact(base, idleOff, T0).reason, 'disabled')
+  // 按会话覆盖 topicEnd（12-27 修 M1）：夜游 minTurns 1、别的会话默认 4
+  const byCfg = loadConfig({ idle: { topicEnd: { enabled: true, minTurns: 4 }, bySession: { 'sess-night': { topicEnd: { minTurns: 1 } }, 'sess-qq': { topicEnd: { cooldownMinutes: 5 } } } } }).config
+  assert.equal(shouldTopicCompact({ ...base, sid: 'sess-night', turnsSinceCompact: 1 }, byCfg, T0).ok, true, '夜游覆盖 minTurns=1')
+  assert.equal(shouldTopicCompact({ ...base, sid: 'other', turnsSinceCompact: 1 }, byCfg, T0).reason, 'too-few-turns')
+  assert.equal(shouldTopicCompact({ ...base, sid: 'other', turnsSinceCompact: 3 }, byCfg, T0).reason, 'too-few-turns', '别的会话照旧')
+  assert.equal(shouldTopicCompact({ ...base, sid: 'sess-qq', turnsSinceCompact: 4, lastCompactAt: T0 - 6 * 60000 }, byCfg, T0).ok, true, 'QQ 覆盖冷却 5 分钟')
+  let bad = false
+  try { loadConfig({ idle: { topicEnd: { nope: 1 } } }) } catch { bad = true }
+  assert.equal(bad, true, 'idle.topicEnd 未知键要报错')
+  let bad2 = false
+  try { loadConfig({ idle: { bySession: { s: { topicEnd: { nope: 1 } } } } }) } catch { bad2 = true }
+  assert.equal(bad2, true, 'idle.bySession.*.topicEnd 未知键要报错')
+  const ok0 = loadConfig({ idle: { topicEnd: { enabled: true, minTurns: 0 } } }).config
+  assert.equal(shouldTopicCompact({ ...base, turnsSinceCompact: 0 }, ok0, T0).ok, true, 'minTurns 0 = 不看回合数')
 })
 
 // ---- P1：facts 取代 / 保底 / 检索 ----

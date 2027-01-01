@@ -1,7 +1,7 @@
 {
   "name": "dsh-isle",
-  "version": "1.1.4",
-  "description": "屿（dsh-isle）——给 AI 用的本地记忆插件：原文归档、压缩摘要、记忆卡、生活记录的书、经验层、每日提醒、自动并本子、闲置压缩；数据全在本地。",
+  "version": "1.2.0",
+  "description": "屿（dsh-isle）——给 AI 用的本地记忆插件：原文归档、压缩摘要、记忆卡、生活记录的书、活页 Live（三窗共享的今天页）、经验层、每日提醒、自动并本子、闲置压缩；数据全在本地。",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -30,7 +30,8 @@
     "life-book",
     "experience",
     "compaction",
-    "long-term-memory"
+    "long-term-memory",
+    "live-page"
   ],
   "engines": {
     "node": ">=20"
@@ -42,8 +43,8 @@
   },
   "scripts": {
     "demo": "node scripts/demo.mjs",
-    "test": "node scripts/check-manifest.mjs && node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-reminders.mjs && node scripts/smoke-ledger.mjs && node scripts/smoke-experience.mjs && node scripts/smoke-sections.mjs && node scripts/mock-harness.mjs && node scripts/mock-v2.mjs",
-    "test:smoke": "node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-reminders.mjs && node scripts/smoke-ledger.mjs && node scripts/smoke-experience.mjs && node scripts/smoke-sections.mjs",
+    "test": "node scripts/check-manifest.mjs && node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-reminders.mjs && node scripts/smoke-ledger.mjs && node scripts/smoke-experience.mjs && node scripts/smoke-live.mjs && node scripts/smoke-life-search.mjs && node scripts/mock-harness.mjs && node scripts/mock-v2.mjs",
+    "test:smoke": "node scripts/smoke.mjs && node scripts/smoke-cards.mjs && node scripts/smoke-life.mjs && node scripts/smoke-reminders.mjs && node scripts/smoke-ledger.mjs && node scripts/smoke-experience.mjs && node scripts/smoke-live.mjs && node scripts/smoke-life-search.mjs",
     "test:mock": "node scripts/mock-harness.mjs && node scripts/mock-v2.mjs"
   },
   "license": "MIT"

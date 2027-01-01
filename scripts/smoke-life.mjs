@@ -66,10 +66,10 @@ await test('## 决定 节：只留 状态=待办/待确认 的行，不带标题
   assert.doesNotMatch(open.body, /决定甲/)
 })
 
-await test('layer 预算：open 860，10 层合计不挤爆总闸 5900', async () => {
-  assert.equal(LAYER_BUDGET.open, 860)
+await test('layer 预算：open 2000，11 层合计不挤爆总闸 7000', async () => {
+  assert.equal(LAYER_BUDGET.open, 2000)
   const sum = Object.values(LAYER_BUDGET).reduce((a, b) => a + b, 0)
-  assert.ok(sum + 109 <= 5900, `层预算合计 ${sum} + 109 应 ≤ 5900`)
+  assert.ok(sum + 155 <= 7000, `层预算合计 ${sum} + 155 应 ≤ 7000`)
 })
 
 await test('大事记 timeline：读入、排在 hint 后 recent 前、超 420 截断', async () => {
